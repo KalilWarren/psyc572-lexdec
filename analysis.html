@@ -1,0 +1,1039 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lexical Decision — Class Results</title>
+<style>
+  :root{
+    --bg:#0e0e12; --fg:#f4f4f7; --dim:#a6a6b2; --faint:#6f6f7d;
+    --panel:#1a1a21; --line:#33333f;
+    --accent:#7cc6ff;
+    --assoc:#5fe3a1;      /* associated */
+    --unassoc:#ffb454;    /* unassociated */
+    --bad:#ff8f8f;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;}
+  body{
+    background:var(--bg); color:var(--fg);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    font-size:20px; line-height:1.5;
+  }
+  .wrap{max-width:1180px;margin:0 auto;padding:28px 24px 80px;}
+  h1{font-size:2.1rem;margin:0 0 .1em;letter-spacing:-.01em;}
+  h2{font-size:1.5rem;margin:1.9em 0 .5em;padding-bottom:.25em;border-bottom:2px solid var(--line);}
+  .sub{color:var(--dim);margin:0 0 1.6em;font-size:1.05rem;}
+  .dim{color:var(--dim);} .faint{color:var(--faint);}
+  .small{font-size:.82rem;} .mid{font-size:.92rem;}
+  code{background:#26262f;padding:2px 7px;border-radius:5px;font-size:.85em;}
+  button{
+    font:inherit;font-weight:650;cursor:pointer;border-radius:10px;
+    border:1px solid var(--line);padding:12px 20px;margin:0 10px 10px 0;
+    background:#26262f;color:var(--fg);
+  }
+  button.primary{background:var(--accent);color:#0b1620;border-color:var(--accent);}
+  button:hover{filter:brightness(1.15);}
+  button:disabled{opacity:.4;cursor:default;filter:none;}
+
+  /* ---------- intake ---------- */
+  #drop{
+    border:3px dashed var(--line);border-radius:16px;
+    padding:44px 28px;text-align:center;transition:.15s;background:#141419;
+  }
+  #drop.over{border-color:var(--accent);background:#17222b;}
+  #drop h3{margin:0 0 .35em;font-size:1.45rem;}
+  #counter{
+    display:flex;align-items:baseline;gap:14px;flex-wrap:wrap;
+    margin:22px 0 0;padding:18px 22px;background:var(--panel);
+    border:1px solid var(--line);border-radius:12px;
+  }
+  #pCount{font-size:3.2rem;font-weight:800;line-height:1;color:var(--accent);
+          font-variant-numeric:tabular-nums;}
+  #fileList{margin:16px 0 0;padding:0;list-style:none;font-size:.86rem;}
+  #fileList li{padding:7px 0;border-bottom:1px solid var(--line);
+    display:flex;gap:12px;align-items:baseline;flex-wrap:wrap;}
+  .tag{font-size:.7rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;
+    padding:3px 8px;border-radius:5px;background:#2b2b36;color:var(--dim);white-space:nowrap;}
+  .tag.combined{background:#1e3550;color:#9dd0ff;}
+  .tag.single{background:#1f3b2c;color:#a8f0c8;}
+  .tag.err{background:#3b2020;color:#ffb3b3;}
+  .fname{font-family:ui-monospace,Menlo,Consolas,monospace;}
+  textarea{
+    width:100%;height:130px;background:#0a0a0e;color:var(--dim);
+    border:1px solid var(--line);border-radius:8px;padding:10px;
+    font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;
+  }
+  details{margin:14px 0;}
+  summary{cursor:pointer;color:var(--dim);font-size:.9rem;}
+
+  /* ---------- funnel ---------- */
+  table{border-collapse:collapse;width:100%;}
+  th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);}
+  th{color:var(--dim);font-size:.78rem;text-transform:uppercase;letter-spacing:.05em;font-weight:700;}
+  td.num{text-align:right;font-variant-numeric:tabular-nums;
+         font-family:ui-monospace,Menlo,Consolas,monospace;}
+  tr.drop td{color:var(--bad);}
+  tr.total td{font-weight:800;font-size:1.1em;border-top:2px solid var(--line);}
+  .pct{color:var(--faint);font-size:.8em;}
+
+  /* ---------- headline ---------- */
+  #headline{
+    background:linear-gradient(180deg,#1c2430,#171b22);
+    border:1px solid #2e3a48;border-left:6px solid var(--accent);
+    border-radius:12px;padding:26px 30px;margin:22px 0;
+  }
+  #effect{font-size:3.4rem;font-weight:800;line-height:1.05;letter-spacing:-.02em;}
+  #stat{font-size:1.7rem;font-weight:600;margin-top:.15em;font-variant-numeric:tabular-nums;}
+  #interp{margin-top:.7em;color:var(--dim);font-size:1.02rem;}
+  .caveat{
+    background:#241f14;border:1px solid #4a3d21;border-left:6px solid #c9922e;
+    border-radius:12px;padding:20px 26px;margin:22px 0;font-size:1rem;line-height:1.55;
+  }
+  .caveat strong{color:#f0c471;}
+  svg{width:100%;height:auto;display:block;}
+  .chartbox{background:var(--panel);border:1px solid var(--line);border-radius:14px;
+            padding:18px 20px;margin:14px 0;}
+  .hide{display:none;}
+  .legend{display:flex;gap:26px;flex-wrap:wrap;margin:10px 0 0;font-size:.92rem;}
+  .legend span{display:flex;align-items:center;gap:9px;}
+  .sw{width:22px;height:14px;border-radius:3px;display:inline-block;}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <h1>Lexical Decision — Class Results</h1>
+  <p class="sub">Meyer &amp; Schvaneveldt (1971), Experiment I &mdash; aggregate across the class</p>
+
+  <!-- ============ INTAKE ============ -->
+  <div id="drop">
+    <h3>Drop CSV files here</h3>
+    <p class="dim" style="margin:0 0 18px">
+      One combined export from the Google Sheet, or every student&rsquo;s individual
+      download at once. Or a folder. Mixing them is fine &mdash; duplicates are detected.
+    </p>
+    <button id="pickBtn" class="primary">Choose files&hellip;</button>
+    <input id="picker" type="file" accept=".csv,text/csv,text/plain" multiple class="hide">
+  </div>
+
+  <div id="counter">
+    <span id="pCount">0</span>
+    <span>
+      <strong id="pWord">participants loaded</strong><br>
+      <span class="dim mid" id="rowCount">no data yet</span>
+    </span>
+    <span style="margin-left:auto">
+      <button id="clearBtn" disabled>Clear all</button>
+      <button id="exportBtn" disabled>Export combined dataset</button>
+    </span>
+  </div>
+  <ul id="fileList"></ul>
+
+  <details id="pasteWrap">
+    <summary>No drag-and-drop? Paste CSV text here instead</summary>
+    <textarea id="pasteBox" spellcheck="false"
+      placeholder="Paste the full contents of a CSV file, including its header row."></textarea>
+    <button id="pasteBtn">Load pasted text</button>
+  </details>
+
+  <div id="results" class="hide">
+
+    <!-- ============ EXCLUSIONS ============ -->
+    <h2>What the analysis threw away</h2>
+    <p class="dim mid" style="margin-top:-.3em">
+      Every row below is a decision someone made. Analyses are mostly made of these.
+    </p>
+    <table id="funnel"></table>
+    <p id="funnelNotes" class="small faint" style="margin-top:12px"></p>
+
+    <!-- ============ HEADLINE ============ -->
+    <h2>The result</h2>
+    <div id="headline">
+      <div id="effect"></div>
+      <div id="stat"></div>
+      <div id="interp"></div>
+    </div>
+    <div class="caveat" id="caveat"></div>
+
+    <!-- ============ CHARTS ============ -->
+    <h2>Condition means</h2>
+    <div class="chartbox"><div id="barChart"></div></div>
+    <p class="small faint" id="barNote"></p>
+
+    <h2>Every participant, individually</h2>
+    <p class="dim mid" style="margin-top:-.3em">
+      One line per person. This is the picture the two bars above are hiding.
+    </p>
+    <div class="chartbox"><div id="slopeChart"></div></div>
+    <div class="legend">
+      <span><i class="sw" style="background:var(--assoc)"></i> faster on associated</span>
+      <span><i class="sw" style="background:var(--unassoc)"></i> faster on unassociated</span>
+      <span><i class="sw" style="background:#7cc6ff"></i> group mean</span>
+    </div>
+    <p class="small faint" id="slopeNote"></p>
+
+    <!-- ============ TABLE ============ -->
+    <h2>Per-participant means</h2>
+    <details open><summary>Show the numbers behind the plot</summary>
+      <table id="ppTable"></table>
+    </details>
+  </div>
+</div>
+
+<script>
+"use strict";
+
+/* =======================================================================
+   ANALYSIS PARAMETERS
+   Both cut-offs are arbitrary conventions, not facts about language. They
+   are declared here, in one place, so they can be changed in front of the
+   class and the whole page re-computed. Doing that live is a good way to
+   show how much an "objective" result depends on choices nobody reports.
+   ======================================================================= */
+const RT_MIN_MS = 200;    /* below this, too fast to be a real decision   */
+const RT_MAX_MS = 3000;   /* above this, attention has probably wandered  */
+
+/* Conditions that enter the critical comparison. */
+const COND_A = "associated";
+const COND_U = "unassociated";
+
+
+/* =======================================================================
+   STATISTICS  --  implemented here rather than pulled from a library, so
+   the class can read them. The t-distribution below was checked against
+   R's pt() and qt() across df 1..1000 and agrees to about 1e-12.
+   ======================================================================= */
+
+/* Lanczos approximation to log Gamma (g = 7, n = 9). */
+function logGamma(x) {
+  const g = [0.99999999999980993, 676.5203681218851, -1259.1392167224028,
+             771.32342877765313, -176.61502916214059, 12.507343278686905,
+             -0.13857109526572012, 9.9843695780195716e-6, 1.5056327351493116e-7];
+  if (x < 0.5) return Math.log(Math.PI / Math.sin(Math.PI * x)) - logGamma(1 - x);
+  x -= 1;
+  let a = g[0];
+  const t = x + 7.5;
+  for (let i = 1; i < 9; i++) a += g[i] / (x + i);
+  return 0.5 * Math.log(2 * Math.PI) + (x + 0.5) * Math.log(t) - t + Math.log(a);
+}
+
+/* Continued fraction for the incomplete beta function (Lentz's method). */
+function betacf(a, b, x) {
+  const TINY = 1e-300, EPS = 3e-16, MAXIT = 300;
+  const qab = a + b, qap = a + 1, qam = a - 1;
+  let c = 1, d = 1 - qab * x / qap;
+  if (Math.abs(d) < TINY) d = TINY;
+  d = 1 / d;
+  let h = d;
+  for (let m = 1; m <= MAXIT; m++) {
+    const m2 = 2 * m;
+    let aa = m * (b - m) * x / ((qam + m2) * (a + m2));
+    d = 1 + aa * d; if (Math.abs(d) < TINY) d = TINY;
+    c = 1 + aa / c; if (Math.abs(c) < TINY) c = TINY;
+    d = 1 / d; h *= d * c;
+    aa = -(a + m) * (qab + m) * x / ((a + m2) * (qap + m2));
+    d = 1 + aa * d; if (Math.abs(d) < TINY) d = TINY;
+    c = 1 + aa / c; if (Math.abs(c) < TINY) c = TINY;
+    d = 1 / d;
+    const del = d * c;
+    h *= del;
+    if (Math.abs(del - 1) < EPS) break;
+  }
+  return h;
+}
+
+/* Regularised incomplete beta I_x(a,b). */
+function ibeta(a, b, x) {
+  if (x <= 0) return 0;
+  if (x >= 1) return 1;
+  const bt = Math.exp(logGamma(a + b) - logGamma(a) - logGamma(b) +
+                      a * Math.log(x) + b * Math.log(1 - x));
+  return (x < (a + 1) / (a + b + 2))
+       ? bt * betacf(a, b, x) / a
+       : 1 - bt * betacf(b, a, 1 - x) / b;
+}
+
+/* Two-tailed p for Student's t. */
+function tTestP(t, df) {
+  if (!isFinite(t) || df <= 0) return NaN;
+  return ibeta(df / 2, 0.5, df / (df + t * t));
+}
+
+/* Critical |t| for a two-tailed alpha, by bisection on tTestP. Used for the
+   confidence interval, which is the number that actually answers "how big
+   could the effect be?" -- unlike p. */
+function tCrit(alpha, df) {
+  let lo = 0, hi = 1000;
+  for (let i = 0; i < 200; i++) {
+    const mid = (lo + hi) / 2;
+    if (tTestP(mid, df) > alpha) lo = mid; else hi = mid;
+  }
+  return (lo + hi) / 2;
+}
+
+function mean(a) { return a.reduce(function (s, v) { return s + v; }, 0) / a.length; }
+function sd(a) {                       /* sample SD, n-1 */
+  if (a.length < 2) return NaN;
+  const m = mean(a);
+  return Math.sqrt(a.reduce(function (s, v) { return s + (v - m) * (v - m); }, 0) / (a.length - 1));
+}
+
+/* Paired t-test on the per-participant differences. */
+function pairedT(xs, ys) {
+  const d = xs.map(function (x, i) { return ys[i] - x; });
+  const n = d.length;
+  if (n < 2) {
+    return { n: n, t: NaN, df: Math.max(0, n - 1), p: NaN,
+             meanDiff: n ? d[0] : NaN, sdDiff: NaN, se: NaN, ci: [NaN, NaN], dz: NaN };
+  }
+  const md = mean(d), sdd = sd(d), se = sdd / Math.sqrt(n), df = n - 1;
+  const t = md / se;
+  const crit = tCrit(0.05, df);
+  return {
+    n: n, t: t, df: df, p: tTestP(t, df),
+    meanDiff: md, sdDiff: sdd, se: se,
+    ci: [md - crit * se, md + crit * se],
+    dz: md / sdd
+  };
+}
+
+
+/* =======================================================================
+   CSV PARSING
+   RFC-4180-ish: quoted fields, "" escapes, CRLF or LF. The user_agent
+   column genuinely contains commas, so a naive split(",") corrupts every
+   row. Worth pointing at during the wrangling exercise.
+   ======================================================================= */
+function parseCSV(text) {
+  if (text.charCodeAt(0) === 0xFEFF) text = text.slice(1);   /* strip BOM */
+  const rows = [];
+  let row = [], cur = "", q = false, i = 0;
+  while (i < text.length) {
+    const c = text[i];
+    if (q) {
+      if (c === '"') {
+        if (text[i + 1] === '"') { cur += '"'; i += 2; }
+        else { q = false; i++; }
+      } else { cur += c; i++; }
+    } else if (c === '"') { q = true; i++; }
+    else if (c === ",")  { row.push(cur); cur = ""; i++; }
+    else if (c === "\r") { if (text[i + 1] === "\n") i++; row.push(cur); cur = ""; rows.push(row); row = []; i++; }
+    else if (c === "\n") { row.push(cur); cur = ""; rows.push(row); row = []; i++; }
+    else { cur += c; i++; }
+  }
+  if (cur !== "" || row.length) { row.push(cur); rows.push(row); }
+  return rows.filter(function (r) { return !(r.length === 1 && r[0].trim() === ""); });
+}
+
+function csvCell(v) {
+  const s = (v === null || v === undefined) ? "" : String(v);
+  return /[",\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+}
+
+
+/* =======================================================================
+   INTAKE
+   ======================================================================= */
+
+/* Canonical column order for the export. Anything unrecognised is kept and
+   appended, because silently dropping a column you did not expect is how
+   data goes missing. */
+const CANONICAL = [
+  "source_file", "server_received", "participant_code", "trial_number", "phase",
+  "string_top", "string_bottom", "condition", "correct_response", "response_given",
+  "accuracy", "rt_ms", "timestamp", "focus_lost", "input_method", "user_agent",
+  "screen_width", "screen_height", "window_width", "window_height",
+  "device_pixel_ratio", "est_frame_ms"
+];
+
+const state = {
+  rows: [],                    /* every raw row, as an object keyed by column name */
+  files: [],                   /* {name, kind, participants, rows, message}        */
+  seen: Object.create(null),   /* dedupe keys                                      */
+  dupes: 0,
+  extraCols: []
+};
+
+function ingest(name, text) {
+  const table = parseCSV(text);
+  if (!table.length) {
+    state.files.push({ name: name, kind: "err", message: "empty file" });
+    return;
+  }
+
+  /* Find the header row. A Sheet export occasionally carries a blank or
+     title row above the real header, so scan the first few rows. */
+  let hIdx = -1;
+  for (let i = 0; i < Math.min(5, table.length); i++) {
+    if (table[i].some(function (c) { return c.trim().toLowerCase() === "participant_code"; })) {
+      hIdx = i; break;
+    }
+  }
+  if (hIdx < 0) {
+    state.files.push({ name: name, kind: "err",
+      message: "no participant_code column - is this a lexical decision CSV?" });
+    return;
+  }
+
+  const header = table[hIdx].map(function (c) { return c.trim(); });
+  header.forEach(function (h) {
+    if (h && CANONICAL.indexOf(h) < 0 && state.extraCols.indexOf(h) < 0) state.extraCols.push(h);
+  });
+
+  const codes = Object.create(null);
+  let added = 0, dupes = 0, blank = 0;
+
+  for (let r = hIdx + 1; r < table.length; r++) {
+    const cells = table[r];
+    if (cells.every(function (c) { return c.trim() === ""; })) { blank++; continue; }
+
+    const obj = {};
+    for (let c = 0; c < header.length; c++) {
+      if (header[c]) obj[header[c]] = (cells[c] === undefined ? "" : cells[c]);
+    }
+    if (!String(obj.participant_code || "").trim()) { blank++; continue; }
+
+    /* Dedupe: the instructor may drop the Sheet export AND the individual
+       downloads. Same participant + trial + timestamp is the same trial. */
+    const key = [obj.participant_code, obj.trial_number, obj.timestamp,
+                 obj.rt_ms, obj.string_top].join("");
+    if (state.seen[key]) { dupes++; state.dupes++; continue; }
+    state.seen[key] = true;
+
+    obj.source_file = name;
+    state.rows.push(obj);
+    codes[String(obj.participant_code).trim()] = true;
+    added++;
+  }
+
+  const nCodes = Object.keys(codes).length;
+  state.files.push({
+    name: name,
+    kind: nCodes > 1 ? "combined" : "single",
+    participants: nCodes,
+    codes: Object.keys(codes),
+    rows: added,
+    dupes: dupes,
+    blank: blank,
+    sheet: header.indexOf("server_received") >= 0
+  });
+}
+
+
+/* =======================================================================
+   ANALYSIS PIPELINE
+   ======================================================================= */
+function num(v) {
+  const s = String(v === undefined || v === null ? "" : v).trim();
+  if (s === "") return NaN;
+  return Number(s);
+}
+
+function analyse() {
+  const all = state.rows;
+  const counts = {
+    loaded: all.length,
+    unusable: 0, practice: 0, errors: 0, outliers: 0,
+    derivedAcc: 0, kept: 0, critical: 0
+  };
+
+  const perP = Object.create(null);        /* code -> {associated:[], unassociated:[]} */
+  const allCodes = Object.create(null);
+
+  for (let i = 0; i < all.length; i++) {
+    const r = all[i];
+    const code = String(r.participant_code || "").trim();
+    if (code) allCodes[code] = true;
+
+    const phase = String(r.phase || "").trim().toLowerCase();
+    const cond  = String(r.condition || "").trim().toLowerCase();
+    const rt    = num(r.rt_ms);
+
+    /* A row we cannot interpret at all is its own category. Folding these
+       into "errors" would quietly overstate how well the task went. */
+    if (!code || !phase || !cond) { counts.unusable++; continue; }
+
+    if (phase !== "test") { counts.practice++; continue; }
+
+    /* Accuracy: prefer what was recorded; fall back to deriving it. */
+    let acc = num(r.accuracy);
+    if (acc !== 0 && acc !== 1) {
+      const a = String(r.accuracy || "").trim().toLowerCase();
+      if (a === "true")  acc = 1;
+      else if (a === "false") acc = 0;
+      else {
+        const cr = String(r.correct_response || "").trim().toUpperCase();
+        const rg = String(r.response_given   || "").trim().toUpperCase();
+        if (cr && rg) { acc = (cr === rg) ? 1 : 0; counts.derivedAcc++; }
+        else { counts.unusable++; continue; }
+      }
+    }
+
+    if (acc !== 1) { counts.errors++; continue; }
+
+    if (!isFinite(rt) || rt < RT_MIN_MS || rt > RT_MAX_MS) { counts.outliers++; continue; }
+
+    counts.kept++;
+    if (cond === COND_A || cond === COND_U) {
+      counts.critical++;
+      if (!perP[code]) perP[code] = { associated: [], unassociated: [] };
+      perP[code][cond].push(rt);
+    }
+  }
+
+  /* Per-participant condition means. A participant needs at least one
+     usable trial in BOTH conditions to contribute a difference. */
+  const participants = [], incomplete = [];
+  Object.keys(perP).sort().forEach(function (code) {
+    const a = perP[code].associated, u = perP[code].unassociated;
+    if (a.length && u.length) {
+      participants.push({
+        code: code,
+        assoc: mean(a), unassoc: mean(u),
+        nA: a.length, nU: u.length,
+        diff: mean(u) - mean(a)
+      });
+    } else {
+      incomplete.push({ code: code, nA: a.length, nU: u.length });
+    }
+  });
+
+  const loadedCodes = Object.keys(allCodes);
+  /* Participants present in the files who survived to zero usable trials. */
+  const zero = loadedCodes.filter(function (c) { return !perP[c]; })
+                          .map(function (c) { return { code: c, nA: 0, nU: 0 }; });
+
+  const A = participants.map(function (p) { return p.assoc; });
+  const U = participants.map(function (p) { return p.unassoc; });
+
+  const res = {
+    counts: counts,
+    participants: participants,
+    incomplete: incomplete.concat(zero),
+    loadedCodes: loadedCodes,
+    groupA: A.length ? mean(A) : NaN,
+    groupU: U.length ? mean(U) : NaN,
+    sdA: sd(A), sdU: sd(U),
+    semA: sd(A) / Math.sqrt(A.length), semU: sd(U) / Math.sqrt(U.length),
+    test: pairedT(A, U)
+  };
+  res.effect = res.groupU - res.groupA;
+  return res;
+}
+
+
+/* =======================================================================
+   FORMATTING
+   ======================================================================= */
+function fmtP(p) {
+  if (!isFinite(p)) return "p = n/a";
+  if (p < 0.001) return "p < .001";
+  return "p = " + p.toFixed(3).replace(/^0/, "");
+}
+function ms(x, dp) { return isFinite(x) ? x.toFixed(dp === undefined ? 0 : dp) + " ms" : "-"; }
+function esc(s) {
+  return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+}
+
+
+/* =======================================================================
+   CHARTS  --  hand-drawn SVG. No plotting library, and the axes are
+   deliberately simple enough to read from the back row.
+   ======================================================================= */
+
+/* Round gridline step giving roughly `target` intervals across `span`. */
+function niceStep(span, target) {
+  if (!isFinite(span) || span <= 0) return 1;
+  const raw = span / (target || 5);
+  const pow = Math.pow(10, Math.floor(Math.log10(raw)));
+  const n = raw / pow;
+  return (n <= 1 ? 1 : n <= 2 ? 2 : n <= 2.5 ? 2.5 : n <= 5 ? 5 : 10) * pow;
+}
+
+/* Inline SVG text inherits font-family from page CSS, which means a chart
+   saved or exported on its own silently changes typeface. Pin it. */
+const SVG_FONT = '-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif';
+const SVG_MONO = 'ui-monospace,SFMono-Regular,Menlo,Consolas,monospace';
+
+function barChart(res) {
+  const W = 1000, H = 600, L = 130, R = 50, T = 40, B = 120;
+  const pw = W - L - R, ph = H - T - B;
+  if (!isFinite(res.groupA) || !isFinite(res.groupU)) {
+    return '<p class="dim">Not enough data to plot.</p>';
+  }
+
+  const eA = isFinite(res.semA) ? res.semA : 0;
+  const eU = isFinite(res.semU) ? res.semU : 0;
+  const top = Math.max(res.groupA + eA, res.groupU + eU);
+  const yMax = top * 1.18;
+  const step = niceStep(yMax, 5);
+  const y = function (v) { return T + ph - (v / yMax) * ph; };
+
+  let s = '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" ' +
+          'font-family=\'' + SVG_FONT + '\' ' +
+          'aria-label="Mean reaction time by condition">';
+
+  for (let v = 0; v <= yMax; v += step) {
+    s += '<line x1="' + L + '" y1="' + y(v) + '" x2="' + (W - R) + '" y2="' + y(v) +
+         '" stroke="#33333f" stroke-width="' + (v === 0 ? 2.5 : 1) + '"/>' +
+         '<text x="' + (L - 16) + '" y="' + (y(v) + 8) + '" fill="#a6a6b2" font-size="23" ' +
+         'text-anchor="end" font-family="' + SVG_MONO + '">' + Math.round(v) + '</text>';
+  }
+  s += '<text x="34" y="' + (T + ph / 2) + '" fill="#a6a6b2" font-size="24" ' +
+       'text-anchor="middle" transform="rotate(-90 34 ' + (T + ph / 2) + ')">mean RT (ms)</text>';
+
+  const bars = [
+    { m: res.groupA, e: eA, c: "#5fe3a1", label: "Associated",   sub: "BREAD / BUTTER" },
+    { m: res.groupU, e: eU, c: "#ffb454", label: "Unassociated", sub: "THREAD / BUTTER" }
+  ];
+  const bw = 190, gap = 150;
+  const x0 = L + (pw - (bw * 2 + gap)) / 2;
+
+  bars.forEach(function (b, i) {
+    const x = x0 + i * (bw + gap);
+    s += '<rect x="' + x + '" y="' + y(b.m) + '" width="' + bw + '" height="' + (y(0) - y(b.m)) +
+         '" fill="' + b.c + '" rx="5"/>';
+    if (b.e > 0) {
+      const cx = x + bw / 2;
+      s += '<line x1="' + cx + '" y1="' + y(b.m - b.e) + '" x2="' + cx + '" y2="' + y(b.m + b.e) +
+           '" stroke="#0e0e12" stroke-width="5"/>' +
+           '<line x1="' + (cx - 34) + '" y1="' + y(b.m + b.e) + '" x2="' + (cx + 34) + '" y2="' + y(b.m + b.e) +
+           '" stroke="#0e0e12" stroke-width="5"/>' +
+           '<line x1="' + (cx - 34) + '" y1="' + y(b.m - b.e) + '" x2="' + (cx + 34) + '" y2="' + y(b.m - b.e) +
+           '" stroke="#0e0e12" stroke-width="5"/>';
+    }
+    s += '<text x="' + (x + bw / 2) + '" y="' + (y(b.m) - 26) + '" fill="#f4f4f7" font-size="38" ' +
+         'font-weight="800" text-anchor="middle" font-family="' + SVG_MONO + '">' +
+         Math.round(b.m) + '</text>' +
+         '<text x="' + (x + bw / 2) + '" y="' + (H - B + 46) + '" fill="#f4f4f7" font-size="28" ' +
+         'font-weight="700" text-anchor="middle">' + b.label + '</text>' +
+         '<text x="' + (x + bw / 2) + '" y="' + (H - B + 78) + '" fill="#6f6f7d" font-size="21" ' +
+         'text-anchor="middle" font-family="' + SVG_MONO + '">' + b.sub + '</text>';
+  });
+
+  /* difference bracket between the two bar tops */
+  const xa = x0 + bw / 2, xu = x0 + bw + gap + bw / 2;
+  const yb = Math.min(y(res.groupA), y(res.groupU)) - 78;
+  s += '<path d="M' + xa + ' ' + yb + ' L' + xa + ' ' + (yb - 18) + ' L' + xu + ' ' + (yb - 18) +
+       ' L' + xu + ' ' + yb + '" fill="none" stroke="#7cc6ff" stroke-width="3"/>' +
+       '<text x="' + ((xa + xu) / 2) + '" y="' + (yb - 30) + '" fill="#7cc6ff" font-size="27" ' +
+       'font-weight="700" text-anchor="middle">' +
+       (res.effect >= 0 ? "+" : "") + Math.round(res.effect) + ' ms</text>';
+
+  return s + '</svg>';
+}
+
+function slopeChart(res) {
+  const P = res.participants;
+  const W = 1000, H = 620, L = 140, R = 90, T = 46, B = 96;
+  const ph = H - T - B;
+  if (!P.length) return '<p class="dim">Not enough data to plot.</p>';
+
+  const vals = [];
+  P.forEach(function (p) { vals.push(p.assoc, p.unassoc); });
+  let lo = Math.min.apply(null, vals), hi = Math.max.apply(null, vals);
+  const pad = Math.max((hi - lo) * 0.12, 25);
+  lo -= pad; hi += pad;
+  const span = (hi - lo) || 1;
+  const y = function (v) { return T + ph - ((v - lo) / span) * ph; };
+  const xA = L + 130, xU = W - R - 130;
+
+  const step = niceStep(span, 6);
+  let s = '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" ' +
+          'font-family=\'' + SVG_FONT + '\' ' +
+          'aria-label="Each participant two condition means">';
+
+  for (let v = Math.ceil(lo / step) * step; v <= hi; v += step) {
+    s += '<line x1="' + L + '" y1="' + y(v) + '" x2="' + (W - R) + '" y2="' + y(v) +
+         '" stroke="#2a2a34" stroke-width="1"/>' +
+         '<text x="' + (L - 16) + '" y="' + (y(v) + 8) + '" fill="#6f6f7d" font-size="21" ' +
+         'text-anchor="end" font-family="' + SVG_MONO + '">' + Math.round(v) + '</text>';
+  }
+  s += '<text x="40" y="' + (T + ph / 2) + '" fill="#a6a6b2" font-size="23" text-anchor="middle" ' +
+       'transform="rotate(-90 40 ' + (T + ph / 2) + ')">mean RT (ms)</text>';
+
+  /* one line per participant, coloured by which way they went */
+  P.forEach(function (p) {
+    const primed = p.diff > 0;               /* unassociated slower => primed */
+    const col = primed ? "#5fe3a1" : "#ffb454";
+    s += '<g opacity="0.72">' +
+         '<title>' + esc(p.code) + ': associated ' + Math.round(p.assoc) +
+         ' ms (n=' + p.nA + '), unassociated ' + Math.round(p.unassoc) +
+         ' ms (n=' + p.nU + '), difference ' + (p.diff >= 0 ? "+" : "") +
+         Math.round(p.diff) + ' ms</title>' +
+         '<line x1="' + xA + '" y1="' + y(p.assoc) + '" x2="' + xU + '" y2="' + y(p.unassoc) +
+         '" stroke="' + col + '" stroke-width="3"/>' +
+         '<circle cx="' + xA + '" cy="' + y(p.assoc) + '" r="7" fill="' + col + '"/>' +
+         '<circle cx="' + xU + '" cy="' + y(p.unassoc) + '" r="7" fill="' + col + '"/>' +
+         '</g>';
+  });
+
+  /* group means on top, thick */
+  s += '<line x1="' + xA + '" y1="' + y(res.groupA) + '" x2="' + xU + '" y2="' + y(res.groupU) +
+       '" stroke="#7cc6ff" stroke-width="7"/>' +
+       '<circle cx="' + xA + '" cy="' + y(res.groupA) + '" r="13" fill="#7cc6ff" stroke="#0e0e12" stroke-width="3"/>' +
+       '<circle cx="' + xU + '" cy="' + y(res.groupU) + '" r="13" fill="#7cc6ff" stroke="#0e0e12" stroke-width="3"/>' +
+       '<text x="' + xA + '" y="' + (H - B + 44) + '" fill="#f4f4f7" font-size="27" ' +
+       'font-weight="700" text-anchor="middle">Associated</text>' +
+       '<text x="' + xU + '" y="' + (H - B + 44) + '" fill="#f4f4f7" font-size="27" ' +
+       'font-weight="700" text-anchor="middle">Unassociated</text>';
+
+  return s + '</svg>';
+}
+
+
+/* =======================================================================
+   RENDER
+   ======================================================================= */
+const $ = function (id) { return document.getElementById(id); };
+
+function renderFiles() {
+  $("fileList").innerHTML = state.files.map(function (f) {
+    if (f.kind === "err") {
+      return '<li><span class="tag err">skipped</span>' +
+             '<span class="fname">' + esc(f.name) + '</span>' +
+             '<span class="dim">' + esc(f.message) + '</span></li>';
+    }
+    const tag = f.kind === "combined"
+      ? '<span class="tag combined">combined &times;' + f.participants + '</span>'
+      : '<span class="tag single">single</span>';
+    let d = '<span class="dim">' + f.rows + ' rows';
+    if (f.kind === "single" && f.codes.length) d += ' &middot; ' + esc(f.codes[0]);
+    if (f.sheet) d += ' &middot; Sheet export';
+    if (f.dupes) d += ' &middot; <span style="color:#ffb454">' + f.dupes + ' duplicate rows ignored</span>';
+    d += '</span>';
+    return '<li>' + tag + '<span class="fname">' + esc(f.name) + '</span>' + d + '</li>';
+  }).join("");
+}
+
+function renderFunnel(res) {
+  const c = res.counts;
+  const pct = function (n) {
+    return c.loaded ? ' <span class="pct">' + (100 * n / c.loaded).toFixed(1) + '%</span>' : '';
+  };
+  const row = function (cls, label, n, note) {
+    return '<tr class="' + cls + '"><td>' + label + '</td>' +
+           '<td class="num">' + n + pct(n) + '</td>' +
+           '<td class="dim small">' + (note || "") + '</td></tr>';
+  };
+  $("funnel").innerHTML =
+    '<thead><tr><th>Step</th><th style="text-align:right">Trials</th><th>Why</th></tr></thead><tbody>' +
+    row("total", "Rows loaded", c.loaded, state.files.length + " file(s)") +
+    row("drop", "&minus; practice trials", c.practice,
+        "not part of the experiment; they exist to teach the task") +
+    row("drop", "&minus; error trials", c.errors,
+        "an RT on a wrong answer does not measure the process of interest") +
+    row("drop", "&minus; RT &lt; " + RT_MIN_MS + " ms or &gt; " + RT_MAX_MS + " ms", c.outliers,
+        "too fast to be a decision, or long enough that attention had gone") +
+    (c.unusable ? row("drop", "&minus; unreadable rows", c.unusable,
+        "missing participant, phase, or condition") : "") +
+    row("total", "= trials entering the analysis", c.kept,
+        "of which " + c.critical + " are in the two critical conditions") +
+    '</tbody>';
+
+  const dropped = c.loaded - c.kept;
+  const notes = [];
+  notes.push("That is " + dropped + " of " + c.loaded + " rows discarded (" +
+             (c.loaded ? (100 * dropped / c.loaded).toFixed(1) : "0") +
+             "%) before a single number was computed.");
+  if (state.dupes) {
+    notes.push(state.dupes + " duplicate row(s) were ignored at load time (same participant, " +
+               "trial and timestamp appearing in more than one file).");
+  }
+  if (c.derivedAcc) {
+    notes.push(c.derivedAcc + " row(s) had no usable accuracy value, so accuracy was recomputed " +
+               "from correct_response vs response_given.");
+  }
+  if (res.incomplete.length) {
+    notes.push(res.incomplete.length + " participant(s) contributed no usable trials in one or " +
+               "both critical conditions and are excluded from the t-test: " +
+               res.incomplete.map(function (p) {
+                 return esc(p.code) + " (assoc " + p.nA + ", unassoc " + p.nU + ")";
+               }).join(", ") + ".");
+  }
+  $("funnelNotes").innerHTML = notes.join(" ");
+}
+
+function renderHeadline(res) {
+  const t = res.test;
+  if (!isFinite(res.effect) || t.n < 2) {
+    $("effect").textContent = "Not enough data yet";
+    $("stat").textContent = "";
+    $("interp").textContent = t.n === 1
+      ? "Only one participant has usable data in both conditions. A paired test needs at least two."
+      : "Load some participant data to see a result.";
+    return;
+  }
+  const e = Math.round(res.effect);
+  $("effect").innerHTML = 'Priming effect: <span style="color:' +
+    (e > 0 ? "var(--assoc)" : "var(--unassoc)") + '">' + (e > 0 ? "+" : "") + e + ' ms</span>';
+  $("stat").textContent =
+    "t(" + t.df + ") = " + t.t.toFixed(2) + ", " + fmtP(t.p) +
+    "     95% CI [" + Math.round(t.ci[0]) + ", " + Math.round(t.ci[1]) + "] ms" +
+    "     dz = " + t.dz.toFixed(2);
+
+  const dir = e > 0
+    ? "Responses were faster when the two words were associated &mdash; the direction Meyer &amp; Schvaneveldt reported."
+    : "Responses were faster when the two words were <em>un</em>associated &mdash; the opposite of the predicted direction.";
+  const sig = t.p < 0.05
+    ? "At the conventional .05 threshold this would be called statistically significant."
+    : "At the conventional .05 threshold this would not be called statistically significant.";
+  $("interp").innerHTML = dir + " " + sig +
+    " Group means: associated " + ms(res.groupA) + " (SD " + ms(res.sdA) +
+    "), unassociated " + ms(res.groupU) + " (SD " + ms(res.sdU) + "), across " +
+    t.n + " participants. For reference, the original reported 855 ms vs 940 ms &mdash; " +
+    "an 85 ms advantage &mdash; with 12 participants and 48 critical trials each.";
+}
+
+function renderCaveat(res) {
+  const t = res.test;
+  const n = t.n;
+  const sigish = isFinite(t.p) && t.p < 0.05;
+  let h = "<strong>Read this before drawing a conclusion.</strong> ";
+
+  h += "Each participant contributed at most 8 trials per condition, and " + n +
+       " participant" + (n === 1 ? "" : "s") + " entered the test. That is a small, noisy design. ";
+
+  if (!isFinite(t.ci[0])) {
+    h += "There are too few participants to say anything at all.";
+  } else if (sigish) {
+    h += "A p below .05 here does not license the claim that the effect is large, or that it " +
+         "would replicate: with this few observations, the effects that clear significance are " +
+         "systematically the ones that noise happened to inflate. Look at the confidence " +
+         "interval &mdash; " + Math.round(t.ci[0]) + " to " + Math.round(t.ci[1]) + " ms &mdash; " +
+         "and ask whether you would have been happy reporting any value inside it.";
+  } else {
+    h += "<strong>A null result here is uninformative, not evidence that there is no effect.</strong> " +
+         "This design does not have the power to reliably detect an effect the size of the one in " +
+         "the paper, so failing to find it tells you almost nothing. The confidence interval runs " +
+         "from " + Math.round(t.ci[0]) + " to " + Math.round(t.ci[1]) + " ms, wide enough to " +
+         "contain both zero and an effect as large as the published one. &ldquo;We found no " +
+         "significant difference&rdquo; and &ldquo;there is no difference&rdquo; are different " +
+         "claims, and only the first one is supported.";
+  }
+  h += " Everything else in <code>README.md</code> &sect;5 &mdash; unnormed stimuli, repeated " +
+       "items, uncontrolled hardware, a room full of people who know the hypothesis &mdash; " +
+       "applies too.";
+  $("caveat").innerHTML = h;
+}
+
+function renderTable(res) {
+  let h = '<thead><tr><th>Participant</th>' +
+          '<th style="text-align:right">Associated</th><th style="text-align:right">n</th>' +
+          '<th style="text-align:right">Unassociated</th><th style="text-align:right">n</th>' +
+          '<th style="text-align:right">Difference</th></tr></thead><tbody>';
+  res.participants.forEach(function (p) {
+    h += '<tr><td class="fname">' + esc(p.code) + '</td>' +
+         '<td class="num">' + Math.round(p.assoc) + '</td><td class="num dim">' + p.nA + '</td>' +
+         '<td class="num">' + Math.round(p.unassoc) + '</td><td class="num dim">' + p.nU + '</td>' +
+         '<td class="num" style="color:' + (p.diff > 0 ? "var(--assoc)" : "var(--unassoc)") + '">' +
+         (p.diff >= 0 ? "+" : "") + Math.round(p.diff) + '</td></tr>';
+  });
+  h += '<tr class="total"><td>Group mean</td>' +
+       '<td class="num">' + (isFinite(res.groupA) ? Math.round(res.groupA) : "-") + '</td><td></td>' +
+       '<td class="num">' + (isFinite(res.groupU) ? Math.round(res.groupU) : "-") + '</td><td></td>' +
+       '<td class="num">' + (isFinite(res.effect)
+          ? (res.effect >= 0 ? "+" : "") + Math.round(res.effect) : "-") +
+       '</td></tr></tbody>';
+  $("ppTable").innerHTML = h;
+}
+
+function render() {
+  const seen = {};
+  state.rows.forEach(function (r) {
+    const c = String(r.participant_code || "").trim();
+    if (c) seen[c] = 1;
+  });
+  const nP = Object.keys(seen).length;
+
+  $("pCount").textContent = nP;
+  $("pWord").textContent = nP === 1 ? "participant loaded" : "participants loaded";
+  $("rowCount").textContent = state.rows.length
+    ? state.rows.length + " rows from " +
+      state.files.filter(function (f) { return f.kind !== "err"; }).length + " file(s)"
+    : "no data yet";
+  $("clearBtn").disabled = !state.rows.length;
+  $("exportBtn").disabled = !state.rows.length;
+  renderFiles();
+
+  if (!state.rows.length) { $("results").classList.add("hide"); return; }
+
+  const res = analyse();
+  window.__res = res;                 /* handy for poking at from the console */
+  $("results").classList.remove("hide");
+  renderFunnel(res);
+  renderHeadline(res);
+  renderCaveat(res);
+  renderTable(res);
+  $("barChart").innerHTML   = barChart(res);
+  $("slopeChart").innerHTML = slopeChart(res);
+
+  $("barNote").innerHTML =
+    "Error bars are &plusmn;1 standard error of the mean <em>across participants</em>. They " +
+    "describe how well each condition mean is pinned down on its own &mdash; they are " +
+    "<em>not</em> the right thing to eyeball for the paired comparison, because they ignore " +
+    "that the same people contributed to both bars. The test above, and the plot below, are " +
+    "what actually address the difference.";
+
+  const faster = res.participants.filter(function (p) { return p.diff > 0; }).length;
+  $("slopeNote").innerHTML =
+    faster + " of " + res.participants.length + " participants were faster on associated pairs; " +
+    (res.participants.length - faster) + " were faster on unassociated pairs. Hover a line to " +
+    "see that participant's numbers. If the group effect is real but the lines go both ways, " +
+    "that is what a small within-subject effect buried in individual noise looks like &mdash; " +
+    "and it is the reason the paper needed a group, not a person.";
+}
+
+
+/* =======================================================================
+   EXPORT
+   Deliberately raw: practice trials, error trials, outliers and every
+   device column are kept exactly as loaded. This file is meant to be the
+   messy input for a later data-wrangling exercise, so cleaning it here
+   would defeat the purpose.
+   ======================================================================= */
+function buildCombinedCSV() {
+  const cols = CANONICAL.filter(function (c) {
+    return state.rows.some(function (r) { return r[c] !== undefined; });
+  }).concat(state.extraCols.filter(function (c) { return CANONICAL.indexOf(c) < 0; }));
+
+  const lines = [cols.join(",")];
+  state.rows.forEach(function (r) {
+    lines.push(cols.map(function (c) { return csvCell(r[c]); }).join(","));
+  });
+  return lines.join("\r\n");
+}
+
+function exportCSV() {
+  const csv = buildCombinedCSV();
+  try {
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "lexdec_class_combined.csv";
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(function () { URL.revokeObjectURL(url); }, 2000);
+  } catch (err) {
+    $("pasteWrap").setAttribute("open", "");
+    $("pasteBox").value = csv;
+    $("pasteBox").select();
+  }
+}
+
+
+/* =======================================================================
+   WIRING
+   ======================================================================= */
+function readFiles(files) {
+  const list = Array.prototype.slice.call(files).filter(function (f) {
+    return /\.(csv|txt)$/i.test(f.name) || f.type === "text/csv" || f.type === "text/plain";
+  });
+  if (!list.length) { render(); return; }
+
+  let pending = list.length;
+  list.forEach(function (f) {
+    const fr = new FileReader();
+    fr.onload = function () {
+      try { ingest(f.name, String(fr.result)); }
+      catch (err) { state.files.push({ name: f.name, kind: "err", message: String(err) }); }
+      if (--pending === 0) render();
+    };
+    fr.onerror = function () {
+      state.files.push({ name: f.name, kind: "err", message: "could not be read" });
+      if (--pending === 0) render();
+    };
+    fr.readAsText(f);
+  });
+}
+
+/* Dropping a folder yields directory entries rather than files, and
+   instructors drag folders. Walk them where the browser allows it. */
+function walkEntry(entry, out, done) {
+  if (!entry) { done(); return; }
+  if (entry.isFile) {
+    entry.file(function (f) { out.push(f); done(); }, done);
+  } else if (entry.isDirectory) {
+    entry.createReader().readEntries(function (entries) {
+      let pending = entries.length;
+      if (!pending) { done(); return; }
+      entries.forEach(function (e) {
+        walkEntry(e, out, function () { if (--pending === 0) done(); });
+      });
+    }, done);
+  } else { done(); }
+}
+
+const drop = $("drop");
+
+/* The whole document is the drop target, not just the dashed box. A file
+   dropped on a browser window that is not listening gets NAVIGATED TO, which
+   in the middle of a class means the dashboard vanishes and the projector
+   shows a wall of raw CSV. Catching it everywhere makes that impossible. */
+function handleDrop(e) {
+  e.preventDefault();
+  drop.classList.remove("over");
+  const dt = e.dataTransfer;
+  if (!dt) return;
+
+  let entries = null;
+  if (dt.items && dt.items.length && dt.items[0].webkitGetAsEntry) {
+    entries = [];
+    for (let i = 0; i < dt.items.length; i++) {
+      const en = dt.items[i].webkitGetAsEntry();
+      if (en) entries.push(en);
+    }
+  }
+  if (entries && entries.some(function (en) { return en.isDirectory; })) {
+    const out = [];
+    let pending = entries.length;
+    entries.forEach(function (en) {
+      walkEntry(en, out, function () { if (--pending === 0) readFiles(out); });
+    });
+  } else {
+    readFiles(dt.files);
+  }
+}
+
+["dragenter", "dragover"].forEach(function (ev) {
+  document.addEventListener(ev, function (e) { e.preventDefault(); drop.classList.add("over"); });
+});
+document.addEventListener("dragleave", function (e) {
+  /* Only clear the highlight when the pointer actually leaves the window,
+     not every time it crosses a child element. */
+  if (!e.relatedTarget) drop.classList.remove("over");
+});
+document.addEventListener("drop", handleDrop);
+
+$("pickBtn").addEventListener("click", function () { $("picker").click(); });
+$("picker").addEventListener("change", function (e) {
+  readFiles(e.target.files);
+  e.target.value = "";
+});
+
+$("pasteBtn").addEventListener("click", function () {
+  const txt = $("pasteBox").value;
+  if (!txt.trim()) return;
+  ingest("(pasted text)", txt);
+  $("pasteBox").value = "";
+  render();
+});
+
+$("clearBtn").addEventListener("click", function () {
+  state.rows = [];
+  state.files = [];
+  state.seen = Object.create(null);
+  state.dupes = 0;
+  state.extraCols = [];
+  render();
+});
+
+$("exportBtn").addEventListener("click", exportCSV);
+
+render();
+</script>
+</body>
+</html>

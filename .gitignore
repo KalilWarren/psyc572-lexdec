@@ -1,0 +1,10 @@
+# macOS
+.DS_Store
+
+# Copyrighted source article from EBSCO — licensed database content.
+# Deliberately NOT published to a public repository.
+*.pdf
+
+# Collected participant data, in case any lands in this folder.
+lexdec_*.csv
+lexdec_class_combined.csv

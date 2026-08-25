@@ -1,0 +1,908 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Lexical Decision Demo &mdash; Meyer &amp; Schvaneveldt (1971)</title>
+<style>
+  :root{
+    --bg:#101014;
+    --fg:#f2f2f4;
+    --dim:#a0a0ab;
+    --accent:#7cc6ff;
+    --good:#6ee7a0;
+    --bad:#ff8f8f;
+    --panel:#1b1b22;
+    --line:#32323d;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+  html,body{height:100%;margin:0;}
+  body{
+    background:var(--bg); color:var(--fg);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    font-size:17px; line-height:1.5;
+    overscroll-behavior:none;
+    touch-action:manipulation;
+    -webkit-text-size-adjust:100%;
+  }
+  #app{min-height:100%;min-height:100dvh;display:flex;align-items:center;justify-content:center;padding:20px;}
+  .screen{display:none;width:100%;max-width:640px;}
+  .screen.active{display:block;}
+  h1{font-size:1.45rem;margin:0 0 .6em;line-height:1.25;}
+  h2{font-size:1.15rem;margin:1.6em 0 .5em;}
+  p{margin:0 0 1em;}
+  ul{margin:0 0 1em;padding-left:1.25em;}
+  li{margin-bottom:.4em;}
+  .dim{color:var(--dim);}
+  .small{font-size:.87rem;}
+  .panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin:0 0 18px;}
+  button{
+    font:inherit;font-weight:600;cursor:pointer;
+    border-radius:10px;border:1px solid var(--line);
+    padding:14px 22px;margin:0 10px 10px 0;
+    background:#26262f;color:var(--fg);
+    min-height:48px;
+    touch-action:manipulation;
+  }
+  button.primary{background:var(--accent);color:#0b1620;border-color:var(--accent);}
+  button:active{filter:brightness(1.15);}
+  button:disabled{opacity:.5;cursor:default;}
+  code{background:#26262f;padding:2px 6px;border-radius:5px;font-size:.9em;}
+  .pcode{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+    font-size:2rem;letter-spacing:.22em;color:var(--accent);font-weight:700;}
+
+  /* ---------- task display ---------- */
+  #taskScreen{max-width:100%;}
+  #stage{
+    display:flex;flex-direction:column;align-items:center;justify-content:center;
+    min-height:52vh;min-height:52dvh;
+    user-select:none;-webkit-user-select:none;
+  }
+  .strings{
+    font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,"Courier New",monospace;
+    font-size:clamp(28px,8vw,58px);
+    font-weight:700;letter-spacing:.06em;line-height:1.55;
+    text-align:center;
+  }
+  #fix{font-size:clamp(34px,9vw,60px);font-weight:400;line-height:1;}
+  #fb{font-size:clamp(20px,5vw,30px);font-weight:700;}
+  .hidden{visibility:hidden;}
+  .gone{display:none;}
+  #progress{position:fixed;top:0;left:0;height:3px;background:var(--accent);width:0;transition:width .2s;}
+  #btnRow{display:none;gap:14px;margin-top:26px;}
+  #btnRow.show{display:flex;}
+  #btnRow button{
+    flex:1 1 0;margin:0;font-size:1.35rem;padding:26px 10px;min-height:84px;font-weight:800;letter-spacing:.05em;
+  }
+  #btnYes{background:#1f3b2c;border-color:#2e6b4c;color:#c9f7dd;}
+  #btnNo{background:#3b2020;border-color:#6b2e2e;color:#f7d2d2;}
+  .keyhint{margin-top:22px;color:var(--dim);font-size:.9rem;text-align:center;}
+
+  /* ---------- results ---------- */
+  table{border-collapse:collapse;width:100%;font-size:.95rem;}
+  th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);}
+  th{color:var(--dim);font-weight:600;font-size:.85rem;text-transform:uppercase;letter-spacing:.04em;}
+  td.num{font-family:ui-monospace,Menlo,Consolas,monospace;text-align:right;}
+  .big{font-size:1.6rem;font-weight:700;}
+  #csvBox{width:100%;height:130px;background:#0a0a0e;color:var(--dim);border:1px solid var(--line);
+    border-radius:8px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:11px;padding:8px;white-space:pre;}
+  #uploadStatus{font-size:.85rem;color:var(--dim);min-height:1.2em;}
+</style>
+</head>
+<body>
+<div id="progress"></div>
+<div id="app">
+
+  <!-- 1. CONSENT ---------------------------------------------------------- -->
+  <section id="consentScreen" class="screen active">
+    <h1>Lexical Decision Demo</h1>
+    <p class="dim">PSYC 572 / LING 505 &mdash; a classroom replication of Meyer &amp; Schvaneveldt (1971)</p>
+    <div class="panel">
+      <p><strong>What you will do.</strong> You will see two letter strings at a time, one above the
+      other. Press <strong>YES</strong> if <em>both</em> strings are real English words. Press
+      <strong>NO</strong> if <em>either</em> string is not a word. Respond as quickly as you can
+      while staying accurate.</p>
+      <p><strong>How long.</strong> About 4 minutes: 8 practice trials, then 32 test trials.</p>
+      <p><strong>Voluntary.</strong> Taking part is entirely voluntary. You may stop at any point by
+      closing this page, and nothing will be recorded.</p>
+      <p><strong>Anonymity.</strong> No identifying information is collected. There is no login, and
+      you are not asked for your name or email. You are assigned a random 6-character code that is
+      not linked to you. Recorded data are: the trials you saw, which key or button you pressed, how
+      long each response took, and basic device information (browser identity string, screen size).</p>
+      <p class="small dim" style="margin-bottom:0">This is a teaching demonstration, not research. It is not
+      designed to produce publishable data and has not been reviewed by an IRB.</p>
+    </div>
+    <button id="btnBegin" class="primary">Begin</button>
+    <button id="btnDecline">I&rsquo;d rather not</button>
+  </section>
+
+  <!-- DECLINED ------------------------------------------------------------- -->
+  <section id="declineScreen" class="screen">
+    <h1>No problem.</h1>
+    <p>Nothing has been recorded. You can close this tab.</p>
+    <p class="dim">If you change your mind, the button below will bring you back to the start.</p>
+    <button id="btnReconsider">Back to the start</button>
+  </section>
+
+  <!-- 2. PARTICIPANT CODE --------------------------------------------------- -->
+  <section id="codeScreen" class="screen">
+    <h1>Your participant code</h1>
+    <p class="pcode" id="pcodeText">------</p>
+    <p>This code was generated randomly in your browser just now. It is the only label attached to
+    your data. Write it down if you want to be able to find your own row in the class dataset later.</p>
+    <button id="btnToInstructions" class="primary">Continue</button>
+  </section>
+
+  <!-- 3. INSTRUCTIONS ------------------------------------------------------- -->
+  <section id="instrScreen" class="screen">
+    <h1>Instructions</h1>
+    <div class="panel">
+      <p>On each trial you will see a <strong>+</strong> in the middle of the screen, then
+      <strong>two letter strings appear at the same time</strong>, one above the other.</p>
+      <p>Your job is a single decision about the <em>pair</em>:</p>
+      <ul>
+        <li><strong>YES</strong> &mdash; both strings are real English words.</li>
+        <li><strong>NO</strong> &mdash; at least one string is not a real word.</li>
+      </ul>
+      <p id="respHintInstr"></p>
+      <p>The strings stay on screen until you respond. Go as fast as you can without making a lot of
+      mistakes.</p>
+      <p style="margin-bottom:0">First, 8 practice trials. You will be told whether you were right on
+      those. After that the real trials begin, with no feedback.</p>
+    </div>
+    <button id="btnStartPractice" class="primary">Start practice</button>
+  </section>
+
+  <!-- TASK ------------------------------------------------------------------ -->
+  <section id="taskScreen" class="screen">
+    <div id="stage">
+      <div id="fix" class="gone">+</div>
+      <div id="stim" class="gone">
+        <div class="strings" id="sTop"></div>
+        <div class="strings" id="sBottom"></div>
+      </div>
+      <div id="fb" class="gone"></div>
+    </div>
+    <div id="btnRow">
+      <button id="btnYes" type="button">YES</button>
+      <button id="btnNo"  type="button">NO</button>
+    </div>
+    <div class="keyhint" id="keyHint"></div>
+  </section>
+
+  <!-- BREAK ----------------------------------------------------------------- -->
+  <section id="breakScreen" class="screen">
+    <h1>Practice finished</h1>
+    <p id="practiceSummary" class="dim"></p>
+    <p>The 32 test trials come next. Same task, but <strong>no feedback</strong> from here on.</p>
+    <p>Take a second, get comfortable, and respond as quickly and accurately as you can.</p>
+    <button id="btnStartTest" class="primary">Start the test trials</button>
+  </section>
+
+  <!-- 4. RESULTS ------------------------------------------------------------- -->
+  <section id="resultsScreen" class="screen">
+    <h1>Done &mdash; thank you</h1>
+    <p class="dim">Participant code <code id="pcodeEcho"></code></p>
+
+    <h2>Your own data</h2>
+    <p class="small dim">Correct YES responses on word&ndash;word test trials only.</p>
+    <table>
+      <thead><tr><th>Condition</th><th style="text-align:right">Mean RT</th><th style="text-align:right">n correct</th></tr></thead>
+      <tbody>
+        <tr><td>Associated (e.g. BREAD / BUTTER)</td><td class="num" id="rtAssoc">&mdash;</td><td class="num" id="nAssoc">&mdash;</td></tr>
+        <tr><td>Unassociated (e.g. THREAD / BUTTER)</td><td class="num" id="rtUnassoc">&mdash;</td><td class="num" id="nUnassoc">&mdash;</td></tr>
+      </tbody>
+    </table>
+    <p style="margin-top:18px">Difference (unassociated &minus; associated): <span class="big" id="rtDiff">&mdash;</span></p>
+    <p id="diffGloss" class="small dim"></p>
+
+    <div class="panel">
+      <p style="margin-bottom:0"><strong>What this number is not.</strong> You contributed at most 8
+      trials per condition. With an n of one and 8 observations per cell, this difference is not
+      evidence of anything &mdash; it is well inside the range you would expect from ordinary
+      trial-to-trial noise, and it can easily come out backwards. Meyer &amp; Schvaneveldt's effect is
+      a claim about means over many participants and many items. The point of showing you your own
+      number is to make the aggregation step visible, not to skip it.</p>
+    </div>
+
+    <h2>Your accuracy</h2>
+    <p id="accSummary" class="dim"></p>
+
+    <h2>Take your data with you</h2>
+    <div id="uploadStatus"></div>
+    <button id="btnDownload" class="primary">Download my data (CSV)</button>
+    <button id="btnCopy">Copy CSV to clipboard</button>
+    <p class="small dim" id="copyNote" style="margin-top:6px"></p>
+    <textarea id="csvBox" readonly spellcheck="false"></textarea>
+    <p class="small dim">If the download button does nothing (this happens on some phone browsers),
+    select the text above and copy it by hand.</p>
+  </section>
+
+</div>
+
+<script>
+"use strict";
+
+/* =======================================================================
+   CONFIGURATION
+   ======================================================================= */
+
+/* ---------------------------------------------------------------------
+   GOOGLE APPS SCRIPT ENDPOINT
+   Paste your deployed Web App URL between the quotes to collect data
+   centrally. Leave it as an empty string to run download-only.
+   It should look like:
+     https://script.google.com/macros/s/AKfycb...../exec
+   See apps_script.gs and README.md for deployment steps.
+   --------------------------------------------------------------------- */
+const APPS_SCRIPT_URL = "";
+
+/* Timing parameters (ms) */
+const FIXATION_MS = 500;   /* fixation cross duration */
+const ITI_MS      = 750;   /* blank inter-trial interval */
+const FEEDBACK_MS = 700;   /* practice-only accuracy feedback */
+
+/* =======================================================================
+   STIMULI  --  THE STIMULUS LIST *IS* THE EXPERIMENTAL DESIGN
+   =====  STIMULI START  =================================================
+
+   Four test conditions, 8 pairs each (32 test trials).
+
+   The control that makes the associated/unassociated comparison
+   interpretable: the ASSOCIATED and UNASSOCIATED sets are built from the
+   SAME 8 first words and the SAME 8 second words. The unassociated list is
+   a derangement -- every first word is re-paired with someone else's
+   target, and no word is paired with its own associate. So the two
+   conditions are matched on every lexical property of their items
+   (length, frequency, orthography, whatever you like) for the trivial
+   reason that they contain literally the same words. The only thing that
+   differs is which word is next to which.
+
+   This is what the paper did: the unassociated pairs were "formed by
+   randomly interchanging the response terms between the 48 pairs of
+   associated words so that there were no obvious associations within the
+   resulting pairs" (Meyer & Schvaneveldt, 1971, p. 228).
+
+   COST OF DOING IT THIS WAY IN A SINGLE LIST, which students should catch:
+   within one participant every word in these two conditions is seen TWICE,
+   so the second occurrence carries repetition priming. The original avoided
+   this -- "No S saw any string of letters more than once" -- by building six
+   lists of 96 stimuli and assigning each participant one of them, so the
+   re-pairing was counterbalanced ACROSS subjects rather than within. Asking
+   the class to design that two-list version is the best exercise here.
+
+   NOT NORMED. These associates were chosen by judgment. No association
+   norms, frequency counts, or neighbourhood statistics were consulted. The
+   original drew its associates from the Connecticut Free Associational Norms
+   and used only the first or second most frequent associate of each stimulus
+   term; nothing of the sort was done here.
+   ======================================================================= */
+
+/* 8 first-word / associate pairs. Index i pairs FIRST_WORDS[i] with TARGETS[i]. */
+const FIRST_WORDS = ["BREAD", "NURSE",  "KING",  "CAT", "TABLE", "SALT",   "THREAD", "SHOE"];
+const TARGETS     = ["BUTTER","DOCTOR", "QUEEN", "DOG", "CHAIR", "PEPPER", "NEEDLE", "SOCK"];
+
+/* Derangement used for the unassociated pairs: first word i is shown with
+   TARGETS[DERANGEMENT[i]]. Hand-picked (not a rotation) so that no re-pairing
+   accidentally created a second associate, e.g. KING/CHAIR was avoided
+   because of "throne". */
+const DERANGEMENT = [2, 7, 5, 6, 3, 4, 0, 1];
+/*  BREAD/QUEEN  NURSE/SOCK  KING/PEPPER  CAT/NEEDLE
+    TABLE/DOG    SALT/CHAIR  THREAD/BUTTER  SHOE/DOCTOR                */
+
+/* Word + nonword. 4 pairs put the nonword on the bottom, 4 on top. Meyer &
+   Schvaneveldt found "no" responses were 183 ms FASTER when the nonword was on
+   top, so leaving this unbalanced would be a real confound -- and with it
+   balanced the class can look for that effect in their own data.
+
+   Nonwords follow the paper's construction rule: take a common word and
+   replace at least one letter, vowel for vowel and consonant for consonant, so
+   the result is pronounceable and the same length as the word it appears with.
+   The source word is given in the comment. */
+const WORD_NONWORD = [
+  ["HOUSE",  "PLURK",  "top"],     /* PLURK  <- PLUCK   ; 3rd field = which line holds the WORD */
+  ["FLONK",  "RIVER",  "bottom"],  /* FLONK  <- FLANK   */
+  ["PAPER",  "TREAP",  "top"],     /* TREAP  <- TREAD   */
+  ["CLANT",  "LEMON",  "bottom"],  /* CLANT  <- SLANT   */
+  ["GARDEN", "MORBLE", "top"],     /* MORBLE <- MARBLE  */
+  ["MELTOR", "SILVER", "bottom"],  /* MELTOR <- MENTOR  */
+  ["DESK",   "PLIM",   "top"],     /* PLIM   <- SLIM    */
+  ["VONK",   "COIN",   "bottom"]   /* VONK   <- MONK    */
+];
+
+/* Nonword + nonword. Same construction rule and the same 4/5/6-letter length
+   distribution as the word conditions. */
+const NONWORD_NONWORD = [
+  ["BLAPE",  "CHURT"],    /* BLAME  , CHURN  */
+  ["DRAMP",  "CLISP"],    /* CRAMP  , CRISP  */
+  ["GLEAP",  "SMORT"],    /* GLEAM  , SMART  */
+  ["SPELP",  "GRALT"],    /* SPELT  , GRANT  */
+  ["HENTIL", "BROVEN"],   /* LENTIL , BROKEN */
+  ["TASKEL", "CANDLO"],   /* TASSEL , CANDLE */
+  ["FRIB",   "SNEB"],     /* CRIB   , SNUB   */
+  ["SLEB",   "GARP"]      /* SLAB   , HARP   */
+];
+
+/* Practice items: 2 per condition, no overlap with the test list. The
+   practice set demonstrates the same re-pairing control in miniature
+   (HOT/COLD + DAY/NIGHT become HOT/NIGHT + DAY/COLD). */
+const PRACTICE = [
+  ["HOT",   "COLD",  "associated"],
+  ["DAY",   "NIGHT", "associated"],
+  ["HOT",   "NIGHT", "unassociated"],
+  ["DAY",   "COLD",  "unassociated"],
+  ["WATER", "PRANE", "word_nonword"],      /* PRANE <- PLANE */
+  ["GLOTE", "MONEY", "word_nonword"],      /* GLOTE <- GLOBE */
+  ["SHENK", "CLARP", "nonword_nonword"],   /* SHANK , CLASP */
+  ["SPILK", "GRAWN", "nonword_nonword"]    /* SPILL , GROWN */
+];
+
+/* Build the trial objects. correct_response is YES only when both strings
+   are words, which is true for exactly the two word-word conditions. */
+function buildTestTrials() {
+  const t = [];
+  for (let i = 0; i < 8; i++) {
+    t.push({ top: FIRST_WORDS[i], bottom: TARGETS[i],
+             condition: "associated", correct: "YES" });
+  }
+  for (let i = 0; i < 8; i++) {
+    t.push({ top: FIRST_WORDS[i], bottom: TARGETS[DERANGEMENT[i]],
+             condition: "unassociated", correct: "YES" });
+  }
+  for (let i = 0; i < 8; i++) {
+    t.push({ top: WORD_NONWORD[i][0], bottom: WORD_NONWORD[i][1],
+             condition: "word_nonword", correct: "NO" });
+  }
+  for (let i = 0; i < 8; i++) {
+    t.push({ top: NONWORD_NONWORD[i][0], bottom: NONWORD_NONWORD[i][1],
+             condition: "nonword_nonword", correct: "NO" });
+  }
+  return t;
+}
+
+function buildPracticeTrials() {
+  return PRACTICE.map(function (p) {
+    return { top: p[0], bottom: p[1], condition: p[2],
+             correct: (p[2] === "associated" || p[2] === "unassociated") ? "YES" : "NO" };
+  });
+}
+
+/* =====  STIMULI END  =================================================== */
+
+
+/* =======================================================================
+   RANDOMISATION
+   Fisher-Yates, seeded from crypto.getRandomValues where available so the
+   order really is different per participant rather than per page-load-time.
+   Order is randomised independently for every participant; condition is
+   therefore not confounded with position in the list, practice effects, or
+   fatigue.
+   ======================================================================= */
+function randInt(n) {
+  if (window.crypto && window.crypto.getRandomValues) {
+    const a = new Uint32Array(1);
+    const limit = Math.floor(4294967296 / n) * n;   /* reject to avoid modulo bias */
+    let v;
+    do { window.crypto.getRandomValues(a); v = a[0]; } while (v >= limit);
+    return v % n;
+  }
+  return Math.floor(Math.random() * n);
+}
+
+function shuffle(arr) {
+  const a = arr.slice();
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = randInt(i + 1);
+    const tmp = a[i]; a[i] = a[j]; a[j] = tmp;
+  }
+  return a;
+}
+
+/* Because each word in the two word-word conditions appears twice, a plain
+   shuffle can put the two occurrences of BUTTER on consecutive trials, which
+   would maximise repetition priming exactly where we least want it.
+   Reshuffle until repeats of any string are at least minLag trials apart;
+   relax the constraint rather than loop forever. */
+function shuffleWithLag(arr, minLag, attempts) {
+  for (let k = 0; k < attempts; k++) {
+    const cand = shuffle(arr);
+    let ok = true;
+    const lastSeen = {};
+    for (let i = 0; i < cand.length && ok; i++) {
+      const strs = [cand[i].top, cand[i].bottom];
+      for (let s = 0; s < 2; s++) {
+        const w = strs[s];
+        if (lastSeen[w] !== undefined && (i - lastSeen[w]) < minLag) { ok = false; break; }
+        lastSeen[w] = i;
+      }
+    }
+    if (ok) return cand;
+  }
+  return null;
+}
+
+function orderTrials(trials) {
+  return shuffleWithLag(trials, 4, 300)
+      || shuffleWithLag(trials, 2, 300)
+      || shuffle(trials);
+}
+
+
+/* =======================================================================
+   TIMING
+   -----------------------------------------------------------------------
+   Read this block out loud in class; it is most of the reason lab software
+   exists.
+
+   1. performance.now(), never Date.now().
+      Date.now() is wall-clock: it is quantised to the millisecond, it can be
+      stepped by NTP corrections mid-session, and it is not monotonic. Two
+      Date.now() readings can be equal, or can run backwards. performance.now()
+      is a monotonic clock measured from a fixed page origin.
+
+   2. The clock starts after the pixels change, not after the DOM changes.
+      Assigning textContent does not put anything on screen. It marks the
+      document dirty; the browser paints later, at the next display refresh.
+      Starting the clock at assignment time therefore charges the participant
+      for however long the browser happened to take (0-16.7 ms on a 60 Hz
+      panel, more if the frame is slow), and adds that as noise to every RT.
+      So we assign the DOM, then requestAnimationFrame TWICE. The first
+      callback runs before the paint of the frame our change belongs to; the
+      second runs at the start of the following frame, i.e. once the stimulus
+      frame has been committed. The timestamp handed to that second callback
+      is on the same clock as performance.now(), so we use it directly as
+      stimulus onset.
+
+   3. The response time is read on the first line of the raw event handler.
+      Anything you do first -- hiding the stimulus, pushing to an array,
+      a style recalculation -- is charged to the participant. We also prefer
+      event.timeStamp when the browser provides it on the performance
+      timebase, because that is stamped nearer to the actual input event than
+      any JavaScript that runs afterwards, and it survives event-loop
+      congestion. We sanity-check it and fall back to performance.now().
+
+   4. keydown, not keyup or click.
+      keyup adds however long the participant holds the key. click on a touch
+      device can be delayed several hundred ms behind the touch; pointerdown
+      fires at contact.
+
+   WHAT THIS STILL DOES NOT BUY YOU, and the honest reason lab hardware is a
+   thing: we do not know when the display physically illuminated (no
+   photodiode), we do not know the panel's input lag, and USB/Bluetooth
+   keyboard and touchscreen polling add their own latency and jitter --
+   typically tens of milliseconds, and DIFFERENT tens on different devices.
+   Those are constants per device, so they mostly hurt between-subject
+   comparisons and mostly cancel in a within-subject contrast like this one.
+   Which is why this demo is a within-subject contrast.
+   ======================================================================= */
+
+/* One-off estimate of the display frame interval, recorded as a data-quality
+   column: a participant on a 30 fps throttled tab is not comparable to one at
+   120 Hz. */
+let estFrameMs = null;
+(function estimateFrame() {
+  const samples = [];
+  let last = null, n = 0;
+  function step(ts) {
+    if (last !== null) samples.push(ts - last);
+    last = ts;
+    if (++n < 22) { requestAnimationFrame(step); }
+    else if (samples.length) {
+      const s = samples.slice().sort(function (a, b) { return a - b; });
+      estFrameMs = Math.round(s[Math.floor(s.length / 2)] * 100) / 100;   /* median */
+    }
+  }
+  requestAnimationFrame(step);
+})();
+
+/* Convert an input event to a performance-timeline timestamp. */
+function eventTime(e, fallbackNow) {
+  const ts = e.timeStamp;
+  /* Guard: some old browsers stamped epoch milliseconds here, which would be
+     an enormous number relative to performance.now(). */
+  if (typeof ts === "number" && ts > 0 && ts <= fallbackNow + 1) return ts;
+  return fallbackNow;
+}
+
+
+/* =======================================================================
+   STATE
+   ======================================================================= */
+const state = {
+  code: "",
+  phase: "practice",
+  queue: [],
+  idx: 0,
+  trialNum: 0,
+  awaiting: false,
+  onsetMs: null,
+  focusLost: false,
+  inputMethod: "unknown",
+  data: []            /* one row per completed trial */
+};
+
+const DEVICE = {
+  userAgent: navigator.userAgent,
+  screenW: (window.screen && window.screen.width)  || 0,
+  screenH: (window.screen && window.screen.height) || 0,
+  dpr: window.devicePixelRatio || 1
+};
+
+/* Touch devices get big on-screen buttons. Hardware keys stay live regardless,
+   because Chromebooks and touch-screen laptops are both. */
+const TOUCH = (navigator.maxTouchPoints > 0) ||
+              (window.matchMedia && window.matchMedia("(pointer: coarse)").matches) ||
+              ("ontouchstart" in window);
+
+const $ = function (id) { return document.getElementById(id); };
+
+function showScreen(id) {
+  const all = document.querySelectorAll(".screen");
+  for (let i = 0; i < all.length; i++) all[i].classList.remove("active");
+  $(id).classList.add("active");
+  window.scrollTo(0, 0);
+}
+
+/* 6 characters, ambiguous glyphs (0/O, 1/I/L) removed so codes survive being
+   read aloud or written on a whiteboard. */
+function makeCode() {
+  const alphabet = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
+  let s = "";
+  for (let i = 0; i < 6; i++) s += alphabet.charAt(randInt(alphabet.length));
+  return s;
+}
+
+
+/* =======================================================================
+   FOCUS / VISIBILITY  -- data-quality flag
+   If the participant tabbed away, got a notification, or the phone locked
+   mid-trial, the RT is meaningless. We do not discard it here; we flag it and
+   let whoever analyses the data decide.
+   ======================================================================= */
+function noteFocusLoss() { if (state.awaiting) state.focusLost = true; }
+window.addEventListener("blur", noteFocusLoss);
+window.addEventListener("pagehide", noteFocusLoss);
+document.addEventListener("visibilitychange", function () {
+  if (document.visibilityState !== "visible") noteFocusLoss();
+});
+
+
+/* =======================================================================
+   TRIAL LOOP
+   ======================================================================= */
+function startPhase(phase) {
+  state.phase = phase;
+  state.idx = 0;
+  state.queue = (phase === "practice")
+      ? orderTrials(buildPracticeTrials())
+      : orderTrials(buildTestTrials());
+  showScreen("taskScreen");
+  $("btnRow").classList.toggle("show", TOUCH);
+  $("keyHint").textContent = TOUCH
+      ? "You can also use the Y and N keys if you have a keyboard."
+      : "Y = both are words     N = at least one is not a word";
+  setTimeout(nextTrial, 400);
+}
+
+function nextTrial() {
+  if (state.idx >= state.queue.length) { endPhase(); return; }
+  const done = state.trialNum;
+  $("progress").style.width = (100 * done / (PRACTICE.length + 32)) + "%";
+  runTrial(state.queue[state.idx]);
+}
+
+function runTrial(trial) {
+  state.focusLost = false;
+  state.onsetMs = null;
+  state.awaiting = false;
+
+  $("stim").classList.add("gone");
+  $("fb").classList.add("gone");
+  $("fix").classList.remove("gone");
+
+  setTimeout(function () {
+    $("fix").classList.add("gone");
+    $("sTop").textContent = trial.top;
+    $("sBottom").textContent = trial.bottom;
+    $("stim").classList.remove("gone");
+
+    /* See TIMING note 2: two frames, then the clock starts. */
+    requestAnimationFrame(function () {
+      requestAnimationFrame(function (paintedTs) {
+        state.onsetMs = paintedTs;
+        state.awaiting = true;
+      });
+    });
+  }, FIXATION_MS);
+}
+
+/* --- response capture ------------------------------------------------- */
+function onKey(e) {
+  const tNow = performance.now();          /* FIRST LINE. See TIMING note 3. */
+  if (!state.awaiting) return;
+  const k = (e.key || "").toLowerCase();
+  if (k !== "y" && k !== "n") return;
+  e.preventDefault();
+  registerResponse(k === "y" ? "YES" : "NO", eventTime(e, tNow), "key");
+}
+
+function onButton(e, resp) {
+  const tNow = performance.now();          /* FIRST LINE. See TIMING note 3. */
+  if (!state.awaiting) return;
+  e.preventDefault();
+  registerResponse(resp, eventTime(e, tNow), "touch");
+}
+
+document.addEventListener("keydown", onKey);
+$("btnYes").addEventListener("pointerdown", function (e) { onButton(e, "YES"); });
+$("btnNo").addEventListener("pointerdown",  function (e) { onButton(e, "NO"); });
+/* Swallow the synthetic click that follows pointerdown so nothing fires twice. */
+$("btnYes").addEventListener("click", function (e) { e.preventDefault(); });
+$("btnNo").addEventListener("click",  function (e) { e.preventDefault(); });
+
+function registerResponse(resp, tResp, method) {
+  state.awaiting = false;
+  state.inputMethod = method;
+
+  const trial = state.queue[state.idx];
+  const rt = tResp - state.onsetMs;
+  const acc = (resp === trial.correct) ? 1 : 0;
+
+  state.trialNum += 1;
+  state.data.push({
+    participant_code: state.code,
+    trial_number: state.trialNum,
+    phase: state.phase,
+    string_top: trial.top,
+    string_bottom: trial.bottom,
+    condition: trial.condition,
+    correct_response: trial.correct,
+    response_given: resp,
+    accuracy: acc,
+    rt_ms: Math.round(rt * 100) / 100,
+    timestamp: new Date().toISOString(),
+    focus_lost: state.focusLost ? 1 : 0,
+    input_method: method,
+    user_agent: DEVICE.userAgent,
+    screen_width: DEVICE.screenW,
+    screen_height: DEVICE.screenH,
+    window_width: window.innerWidth,
+    window_height: window.innerHeight,
+    device_pixel_ratio: DEVICE.dpr,
+    est_frame_ms: (estFrameMs === null ? "" : estFrameMs)
+  });
+
+  $("stim").classList.add("gone");
+  state.idx += 1;
+
+  if (state.phase === "practice") {
+    const fb = $("fb");
+    fb.textContent = acc ? "Correct" : "Incorrect";
+    fb.style.color = acc ? "var(--good)" : "var(--bad)";
+    fb.classList.remove("gone");
+    setTimeout(function () {
+      fb.classList.add("gone");
+      setTimeout(nextTrial, ITI_MS);
+    }, FEEDBACK_MS);
+  } else {
+    setTimeout(nextTrial, ITI_MS);
+  }
+}
+
+function endPhase() {
+  $("progress").style.width = "100%";
+  if (state.phase === "practice") {
+    const prac = state.data.filter(function (r) { return r.phase === "practice"; });
+    const nCorr = prac.reduce(function (s, r) { return s + r.accuracy; }, 0);
+    $("practiceSummary").textContent =
+        "You got " + nCorr + " of " + prac.length + " practice trials correct.";
+    showScreen("breakScreen");
+  } else {
+    finish();
+  }
+}
+
+
+/* =======================================================================
+   RESULTS
+   ======================================================================= */
+function meanRT(condition) {
+  const rows = state.data.filter(function (r) {
+    return r.phase === "test" && r.condition === condition && r.accuracy === 1;
+  });
+  if (!rows.length) return { mean: null, n: 0 };
+  const sum = rows.reduce(function (s, r) { return s + r.rt_ms; }, 0);
+  return { mean: sum / rows.length, n: rows.length };
+}
+
+function finish() {
+  const a = meanRT("associated");
+  const u = meanRT("unassociated");
+
+  $("pcodeEcho").textContent = state.code;
+  $("rtAssoc").textContent   = a.mean === null ? "—" : Math.round(a.mean) + " ms";
+  $("rtUnassoc").textContent = u.mean === null ? "—" : Math.round(u.mean) + " ms";
+  $("nAssoc").textContent    = a.n + " / 8";
+  $("nUnassoc").textContent  = u.n + " / 8";
+
+  if (a.mean !== null && u.mean !== null) {
+    const d = Math.round(u.mean - a.mean);
+    $("rtDiff").textContent = (d > 0 ? "+" : "") + d + " ms";
+    $("diffGloss").textContent = d > 0
+        ? "Positive means you were faster on associated pairs — the direction Meyer & Schvaneveldt reported."
+        : "Negative means you were faster on unassociated pairs — the opposite direction. With 8 trials per cell this happens often.";
+  } else {
+    $("rtDiff").textContent = "—";
+    $("diffGloss").textContent = "Not enough correct trials in one of the two conditions to compute a difference.";
+  }
+
+  const test = state.data.filter(function (r) { return r.phase === "test"; });
+  const nc = test.reduce(function (s, r) { return s + r.accuracy; }, 0);
+  const flagged = state.data.filter(function (r) { return r.focus_lost === 1; }).length;
+  $("accSummary").textContent =
+      nc + " of " + test.length + " test trials correct (" +
+      Math.round(100 * nc / test.length) + "%)." +
+      (flagged ? "  " + flagged + " trial(s) flagged: the window lost focus while the stimulus was up." : "");
+
+  const csv = toCSV(state.data);
+  $("csvBox").value = csv;
+
+  showScreen("resultsScreen");
+  sendToSheet();          /* fire-and-forget; never blocks this screen */
+}
+
+
+/* =======================================================================
+   DATA OUT
+   ======================================================================= */
+const COLUMNS = [
+  "participant_code", "trial_number", "phase", "string_top", "string_bottom",
+  "condition", "correct_response", "response_given", "accuracy", "rt_ms",
+  "timestamp", "focus_lost", "input_method", "user_agent",
+  "screen_width", "screen_height", "window_width", "window_height",
+  "device_pixel_ratio", "est_frame_ms"
+];
+
+function csvCell(v) {
+  const s = (v === null || v === undefined) ? "" : String(v);
+  return /[",\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+}
+
+function toCSV(rows) {
+  const lines = [COLUMNS.join(",")];
+  for (let i = 0; i < rows.length; i++) {
+    const r = rows[i];
+    lines.push(COLUMNS.map(function (c) { return csvCell(r[c]); }).join(","));
+  }
+  return lines.join("\r\n");
+}
+
+$("btnDownload").addEventListener("click", function () {
+  const csv = toCSV(state.data);
+  const name = "lexdec_" + state.code + ".csv";
+  try {
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url; a.download = name;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(function () { URL.revokeObjectURL(url); }, 2000);
+  } catch (err) {
+    $("copyNote").textContent =
+        "This browser blocked the download. Copy the text box below instead.";
+  }
+});
+
+$("btnCopy").addEventListener("click", function () {
+  const csv = toCSV(state.data);
+  const note = $("copyNote");
+  function fallback() {
+    const box = $("csvBox");
+    box.focus();
+    box.select();
+    try {
+      const ok = document.execCommand && document.execCommand("copy");
+      note.textContent = ok ? "Copied." : "Select the text below and copy it manually.";
+    } catch (e) {
+      note.textContent = "Select the text below and copy it manually.";
+    }
+  }
+  /* navigator.clipboard is unavailable on file:// and on plain http in some
+     browsers, so the textarea path is the real fallback, not a nicety. */
+  if (navigator.clipboard && navigator.clipboard.writeText && window.isSecureContext) {
+    navigator.clipboard.writeText(csv).then(
+      function () { note.textContent = "Copied to clipboard."; },
+      fallback
+    );
+  } else {
+    fallback();
+  }
+});
+
+/* --- optional upload --------------------------------------------------- */
+function sendToSheet() {
+  const status = $("uploadStatus");
+  if (!APPS_SCRIPT_URL) {
+    status.textContent = "Local mode — nothing was uploaded. Use the buttons below to keep your data.";
+    return;
+  }
+  status.textContent = "Sending to the class dataset…";
+
+  const payload = JSON.stringify({
+    participant_code: state.code,
+    columns: COLUMNS,
+    trials: state.data
+  });
+
+  function failed() {
+    status.textContent = "Could not reach the class dataset. Your data are safe — use Download or Copy below.";
+  }
+
+  /* text/plain keeps this a "simple" request, so the browser does not send a
+     CORS preflight, which Apps Script handles poorly. */
+  let settled = false;
+  const timer = setTimeout(function () {
+    if (!settled) { settled = true; failed(); }
+  }, 12000);
+
+  try {
+    fetch(APPS_SCRIPT_URL, {
+      method: "POST",
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: payload
+    }).then(function () {
+      if (settled) return;
+      settled = true; clearTimeout(timer);
+      status.textContent = "Sent to the class dataset. You can still download your own copy below.";
+    }).catch(function () {
+      /* Opaque retry: we cannot read the result, but the request is delivered.
+         Common when the deployment's CORS headers are not what we expect. */
+      if (settled) return;
+      fetch(APPS_SCRIPT_URL, {
+        method: "POST", mode: "no-cors",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: payload
+      }).then(function () {
+        if (settled) return;
+        settled = true; clearTimeout(timer);
+        status.textContent = "Sent to the class dataset (delivery not confirmed). Download your own copy below.";
+      }).catch(function () {
+        if (settled) return;
+        settled = true; clearTimeout(timer); failed();
+      });
+    });
+  } catch (err) {
+    if (!settled) { settled = true; clearTimeout(timer); failed(); }
+  }
+}
+
+
+/* =======================================================================
+   NAVIGATION
+   ======================================================================= */
+$("btnBegin").addEventListener("click", function () {
+  state.code = makeCode();
+  $("pcodeText").textContent = state.code;
+  showScreen("codeScreen");
+});
+
+$("btnDecline").addEventListener("click", function () { showScreen("declineScreen"); });
+$("btnReconsider").addEventListener("click", function () { showScreen("consentScreen"); });
+$("btnToInstructions").addEventListener("click", function () {
+  $("respHintInstr").innerHTML = TOUCH
+      ? "Two large buttons will appear at the bottom of the screen. Tap <strong>YES</strong> or <strong>NO</strong>. If you have a keyboard attached you can use the <strong>Y</strong> and <strong>N</strong> keys instead."
+      : "Press the <strong>Y</strong> key for yes and the <strong>N</strong> key for no. Keep a finger resting on each key.";
+  showScreen("instrScreen");
+});
+$("btnStartPractice").addEventListener("click", function () { startPhase("practice"); });
+$("btnStartTest").addEventListener("click", function () { startPhase("test"); });
+
+/* Keep touch devices from scrolling or rubber-banding during the task. */
+document.addEventListener("touchmove", function (e) {
+  if ($("taskScreen").classList.contains("active")) e.preventDefault();
+}, { passive: false });
+</script>
+</body>
+</html>
