@@ -13,6 +13,13 @@ This is *not* the modern prime→target sequential variant. Nothing here uses Ps
 The demo follows **Experiment I** (the yes/no lexical decision task). Experiment II in the same
 paper is the same/different variant and is not implemented here.
 
+**Live**
+
+| | |
+|---|---|
+| Run the experiment | **https://kalilwarren.github.io/psyc572-lexdec/** |
+| Instructor dashboard | **https://kalilwarren.github.io/psyc572-lexdec/analysis.html** |
+
 **Files**
 
 | File | What it is |
@@ -29,23 +36,22 @@ Runs ~4 minutes: 8 practice trials with feedback, then 32 test trials without.
 
 ---
 
-## 1. Publish to GitHub Pages
+## 1. Publishing
 
-1. Create a new repository on GitHub — public, no README, no `.gitignore`.
-2. From this folder:
-   ```bash
-   git init
-   git add index.html analysis.html apps_script.gs README.md verify_design.js
-   git commit -m "Lexical decision demo"
-   git branch -M main
-   git remote add origin https://github.com/YOUR-USERNAME/YOUR-REPO.git
-   git push -u origin main
-   ```
-3. On GitHub: **Settings ▸ Pages ▸ Build and deployment ▸ Source: Deploy from a branch**,
-   branch `main`, folder `/ (root)`. Save.
-4. Wait 1–2 minutes. Your URL is `https://YOUR-USERNAME.github.io/YOUR-REPO/`.
+Already published, from `main`, folder `/ (root)`:
+**https://kalilwarren.github.io/psyc572-lexdec/**
 
-The file **must** be named `index.html` at the repo root or the URL will 404.
+To push a change:
+
+```bash
+git add -A && git commit -m "what changed" && git push
+```
+
+Pages rebuilds in 30–90 seconds. Hard-reload (Cmd-Shift-R) if you still see the old version.
+
+The entry file **must** stay named `index.html` at the repo root, or the URL 404s.
+`EBSCO-FullText-08_25_2026.pdf` is in `.gitignore` on purpose: it is licensed database content
+and this is a public repository.
 
 **Getting it onto 25 laptops fast:** put the URL in a QR code (`qr.io`, or Chrome's address-bar
 **Share ▸ QR code**) and project it. Or use a redirect service so you can read the link aloud.
