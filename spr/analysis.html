@@ -341,7 +341,7 @@ function csvCell(v) {
 }
 
 const CANONICAL = [
-  "source_file", "server_received", "participant_code", "passage_id", "condition", "phase",
+  "source_file", "server_received", "participant_code", "run_mode", "passage_id", "condition", "phase",
   "row_type", "word_index", "word", "word_length", "token_length", "reading_time_ms",
   "is_first_word_of_line", "is_last_word_in_sentence", "is_last_word_in_paragraph",
   "is_first_content_word_of_paragraph", "is_novel_term", "is_digit", "paragraph_index",
@@ -462,6 +462,7 @@ function analyse(dropBursts) {
     counts.kept++;
     kept.push({
       code: code, cond: cond, passage: r.passage_id, rt: rt,
+      mode: String(r.run_mode || "").trim().toLowerCase() || "unknown",
       word: String(r.word || ""),
       len: num(r.word_length),
       line: flag(r.is_first_word_of_line),
@@ -479,7 +480,20 @@ function analyse(dropBursts) {
     if (c) codes[c] = 1;
   });
 
-  return { counts: counts, words: kept, qRows: qRows, codes: Object.keys(codes) };
+  /* Which version each reader ran. Short and full runs are perfectly poolable
+     for word-level effects, but a short reader contributes one passage per
+     condition rather than two, so the mix is worth stating. */
+  const modeOf = {};
+  state.rows.forEach(function (r) {
+    const c = String(r.participant_code || "").trim();
+    const m = String(r.run_mode || "").trim().toLowerCase();
+    if (c && m) modeOf[c] = m;
+  });
+  const modeCount = {};
+  Object.keys(modeOf).forEach(function (c) { modeCount[modeOf[c]] = (modeCount[modeOf[c]] || 0) + 1; });
+
+  return { counts: counts, words: kept, qRows: qRows, codes: Object.keys(codes),
+           modeOf: modeOf, modeCount: modeCount };
 }
 
 /* Per-participant, then across participants: the correct order for a
@@ -823,6 +837,18 @@ function renderFunnel(res, dropBursts) {
   notes.push("That is " + dropped + " of " + c.loaded + " rows set aside (" +
              (100 * dropped / denom).toFixed(1) + "%) before a single mean was computed.");
   if (state.dupes) notes.push(state.dupes + " duplicate row(s) were ignored at load time.");
+  const mc = res.modeCount || {};
+  const modeBits = Object.keys(mc).sort().map(function (m) {
+    return mc[m] + " " + (m === "short" ? "short demonstration" : m === "full" ? "full run" : m);
+  });
+  if (modeBits.length > 1) {
+    notes.push("<strong>Mixed versions: " + modeBits.join(", ") + ".</strong> Short readers " +
+      "contributed one passage per display mode, full readers two, so they carry different weight " +
+      "in the condition means. Word-level effects such as length and boundary pauses pool cleanly " +
+      "across both; the condition comparison does not, and is the one to be careful with.");
+  } else if (modeBits.length === 1) {
+    notes.push("All readers ran the " + modeBits[0].replace(/^\d+ /, "") + ".");
+  }
   if (c.burst) {
     const perP = {};
     res.words.forEach(function (w) { if (w.burst) perP[w.code] = (perP[w.code] || 0) + 1; });
@@ -1049,22 +1075,38 @@ function renderRegression(res) {
 }
 
 function renderCaveat(res) {
-  const bc = byCondition(res.words);
   const nP = res.codes.length;
   const nWords = res.counts.kept;
-  $("caveat").innerHTML =
-    "<strong>Before drawing a conclusion.</strong> " + nP + " reader" + (nP === 1 ? "" : "s") +
-    " contributed " + nWords + " words, roughly two passages per condition each. The original ran " +
-    "35 readers <em>between</em> subjects on 15 passages apiece with lab hardware and a dedicated " +
-    "response button; this demo assigns conditions <em>within</em> subject with a Latin square, " +
-    "which buys statistical power at the cost of letting readers carry a strategy from one " +
-    "condition into the next. Word-level effects such as length and boundary pauses are the ones " +
-    "most likely to survive a sample this size, because every reader supplies hundreds of words. " +
-    "The differences <em>between conditions</em> are the least likely to survive, because there " +
-    "each reader supplies only two passages. A condition difference that fails to appear here is " +
-    "uninformative, not evidence that the paradigms are equivalent. And the frequency predictor " +
-    "is missing from the model entirely, so the coefficients are biased in ways you can reason " +
-    "about but not correct for.";
+  const mc = res.modeCount || {};
+  const anyShort = (mc.short || 0) > 0;
+  const anyFull = (mc.full || 0) > 0;
+
+  let h = "<strong>Before drawing a conclusion.</strong> " + nP + " reader" +
+          (nP === 1 ? "" : "s") + " contributed " + nWords + " words, " +
+          (anyShort && !anyFull ? "one passage per display mode each"
+           : anyShort ? "one or two passages per display mode each"
+           : "two passages per display mode each") + ". ";
+
+  if (anyShort) {
+    h += "With a single passage per mode, passage and display mode are barely separated within a " +
+         "reader: a gap between the three means is as likely to be about which text someone got " +
+         "as about how it was shown. The Latin square spreads that across the class, so the " +
+         "aggregate is worth far more than any individual, but it does not remove the problem. ";
+  }
+
+  h += "The original ran 35 readers <em>between</em> subjects on 15 passages apiece, with lab " +
+       "hardware and a dedicated response button; this demo assigns display modes <em>within</em> " +
+       "subject via a Latin square, which buys statistical power at the cost of letting readers " +
+       "carry a strategy from one mode into the next. Word-level effects such as length and " +
+       "boundary pauses are the ones most likely to survive a sample this size, because every " +
+       "reader supplies hundreds of words. The differences <em>between display modes</em> are the " +
+       "least likely to survive, because there each reader supplies only " +
+       (anyShort && !anyFull ? "one passage" : "one or two passages") + ". A mode difference that " +
+       "fails to appear here is uninformative, not evidence that the paradigms are equivalent. " +
+       "And the frequency predictor is missing from the model entirely, so the coefficients are " +
+       "biased in ways you can reason about but not correct for.";
+
+  $("caveat").innerHTML = h;
 }
 
 function renderPP(res) {

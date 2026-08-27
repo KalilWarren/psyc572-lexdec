@@ -19,7 +19,7 @@ runs offline by double-clicking the file.
 |---|---|
 | `index.html` | Experiment 1: lexical decision. ~4 minutes. |
 | `analysis.html` | Experiment 1 dashboard. |
-| `spr/index.html` | Experiment 2: moving-window self-paced reading. ~12 minutes. |
+| `spr/index.html` | Experiment 2: moving-window self-paced reading. ~4 min (short) or ~12 min (full). |
 | `spr/analysis.html` | Experiment 2 dashboard. |
 | `apps_script.gs` | Optional Google Sheets collector. Both experiments POST to the same endpoint. |
 | `verify_design.js` | Checks experiment 1's stimulus list satisfies its design. `node verify_design.js` |
@@ -320,11 +320,42 @@ double-spaced character terminal**. The layout picks the largest font size at wh
 fits without scrolling, and records `chars_per_line` and `font_px` so you can see what each
 reader actually saw.
 
+### Two lengths, chosen on the first screen
+
+The reader picks one of two versions before starting. Tell the room which to tap.
+
+| | Passages | Roughly | Data per reader |
+|---|---|---|---|
+| **Short demonstration** | one-sentence warm-up, then **3 test passages, one in each display mode** | 4 minutes | ~420 rows |
+| **Full run** | practice passage, then **6 test passages, two in each display mode** | 12 minutes | ~955 rows |
+
+The short version exists to **show the three techniques** rather than to measure anything. A reader
+experiences moving window, stationary window and cumulative back to back, answers two comprehension
+questions after each, and is done in about four minutes. It is the one to use for a demonstration.
+
+Counterbalancing survives the cut. The six test passages fall into three pairs sharing a Latin-square
+column; the row rotates the display modes and one bit of the same hash picks which member of each
+pair the reader gets. So a short reader always gets **one passage in each mode**, and across the
+class **every passage still appears in every mode** — 24 distinct arrangements in all. Nothing about
+the aggregate becomes uninterpretable; there is simply less of it.
+
+What you lose is real and worth saying to the class: with one passage per mode, **passage and
+display mode are barely separated within a reader**. A gap between someone's three numbers is as
+likely to be about which text they happened to get as about how it was shown. The Latin square
+spreads that across the room, so the class aggregate is worth far more than any individual's — which
+is itself the lesson. The dashboard says this on screen whenever short-mode data is present.
+
+Every row carries a `run_mode` column (`short` / `full`). The two pool cleanly for word-level
+effects such as length and boundary pauses, since those come from hundreds of words per reader
+either way. They pool less cleanly for the comparison *between* display modes, where a short reader
+contributes half as much. The dashboard reports the mix and adapts its warning.
+
 ### Design, and one deliberate deviation
 
 **The original was between subjects: 13 readers in the cumulative condition, 10 in moving window,
 12 in stationary window**, each reading 3 practice and 15 test passages. **This demo assigns all
-three conditions *within* subject**, two test passages each, and that is a deliberate change. With
+three conditions *within* subject** — two test passages each in the full run, one each in the short
+demonstration — and that is a deliberate change. With
 a class of roughly 14 people, splitting them three ways would leave four or five readers per
 condition and no chance of seeing anything. Within-subject assignment lets every reader contribute
 to every condition.
@@ -346,8 +377,9 @@ code, so the confound is at least not aligned with any particular passage:
 The row is `hash(participant_code) mod 3`, recorded in the data as `latin_row`, so the assignment
 is re-derivable from the code alone at analysis time. Across the three rows every passage appears
 exactly once in every condition, and every reader gets exactly two passages per condition. Passage
-order is randomised independently. One practice passage, always moving window, precedes the six
-test passages and is dropped by the dashboard.
+order is randomised independently. A practice passage, always moving window, precedes the test
+passages and is dropped by the dashboard. In the short version that practice is a single
+nineteen-word sentence with no comprehension questions, there only to teach the button.
 
 ### The passages
 
@@ -406,7 +438,7 @@ lexical decision CSV rather than silently mis-analysing it.
 
 | Panel | What it shows |
 |---|---|
-| **Exclusions** | Rows in → comprehension rows → practice passage → reading times outside 100–5000 ms → burst-flagged words → words remaining, each with a percentage. |
+| **Exclusions** | Rows in → comprehension rows → practice passage → reading times outside 100–5000 ms → burst-flagged words → words remaining, each with a percentage. Also reports the short/full mix. |
 | **Condition means** | Your class against the paper's Table 1 (moving window 441 ms, stationary 495, cumulative 451; eye-tracking gaze duration 239). |
 | **Word length** | Binned means with a fitted line. **Two slopes are drawn**: length alone, and length with the other predictors controlled. The gap between them is the point. |
 | **Where readers pause** | Sentence-final and paragraph-final words, and novel terms against length-matched ordinary content words, each against the paper's 403 / 719 / 1369 ms. |
@@ -433,7 +465,7 @@ participant and by item.
 
 1. **Within-subject conditions**, as above — the deliberate deviation, and the first thing to ask about.
 2. **No frequency predictor**, as above.
-3. **Seven passages, not eighteen.** Item variance is badly under-sampled; a single odd passage moves a condition mean.
+3. **Seven passages, not eighteen** — and only three of them per reader in the short version. Item variance is badly under-sampled; a single odd passage moves a condition mean.
 4. **Multiple choice, not free recall.** The paper tape-recorded oral recall and scored text units. Three-option multiple choice with a 33% floor is a much coarser instrument, and the .73/.46 levels are not comparable — only the direction is.
 5. **Uncontrolled hardware and environment**, exactly as in experiment 1, but worse: every word carries the device's input latency, and there are ~950 words per reader rather than 32 trials.
 6. **`word_length` counts letters and digits only**, while the reader saw the token *with* its punctuation masked. `token_length` records what was actually displayed; the two differ on about 10% of words.

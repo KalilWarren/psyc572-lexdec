@@ -71,6 +71,10 @@
 
   /* ---------------- questions ---------------- */
   .qopt{display:block;width:100%;text-align:left;margin:0 0 10px;}
+  .modepick{display:flex;gap:12px;flex-wrap:wrap;margin:0 0 14px;}
+  .modepick button{flex:1 1 240px;text-align:left;margin:0;padding:16px 18px;line-height:1.35;}
+  .modepick .big{display:block;font-size:1.05rem;font-weight:800;}
+  .modepick .sub{display:block;font-size:.82rem;font-weight:500;opacity:.8;margin-top:.25em;}
   #qprompt{font-size:1.15rem;font-weight:600;margin-bottom:1em;}
 
   /* ---------------- results ---------------- */
@@ -93,11 +97,12 @@
     <h1>Self-Paced Reading</h1>
     <p class="dim">PSYC 572 / LING 505 &mdash; a classroom replication of Just, Carpenter &amp; Woolley (1982)</p>
     <div class="panel">
-      <p><strong>What you will do.</strong> You will read seven short science passages, one word at
+      <p><strong>What you will do.</strong> You will read a few short science passages, one word at
       a time. You press a button to bring up each next word, so you control how long you spend on
       every word. After each passage there are two quick multiple-choice questions about what you
       just read.</p>
-      <p><strong>How long.</strong> About 12 minutes.</p>
+      <p><strong>How long.</strong> Your instructor will say which version to pick: the short
+      demonstration takes about 4 minutes, the full run about 12.</p>
       <p><strong>Voluntary.</strong> Taking part is entirely voluntary. You may stop at any point by
       closing this page, and nothing will be recorded.</p>
       <p><strong>Anonymity.</strong> No identifying information is collected. There is no login and
@@ -107,7 +112,17 @@
       <p class="small dim" style="margin-bottom:0">This is a teaching demonstration, not research.
       It is not designed to produce publishable data and has not been reviewed by an IRB.</p>
     </div>
-    <button id="btnBegin" class="primary">Begin</button>
+    <p style="font-weight:600;margin-bottom:.5em">How long do you have?</p>
+    <div class="modepick">
+      <button id="btnShort" class="primary" type="button">
+        <span class="big">Short demonstration &middot; ~4 min</span>
+        <span class="sub">3 passages, one in each display mode</span>
+      </button>
+      <button id="btnFull" type="button">
+        <span class="big">Full run &middot; ~12 min</span>
+        <span class="sub">6 passages, two in each display mode</span>
+      </button>
+    </div>
     <button id="btnDecline">I&rsquo;d rather not</button>
   </section>
 
@@ -191,11 +206,7 @@
     <p id="compSummary" class="dim"></p>
 
     <div class="panel">
-      <p style="margin-bottom:0"><strong>What this is not.</strong> You read two passages per
-      condition. Reading times vary enormously from word to word and from person to person, and with
-      this little data your three condition means are mostly noise. The 1982 result is a claim about
-      group means across many readers and many passages. Your numbers are here so you can see what
-      one person contributes to that, not so you can conclude anything from them.</p>
+      <p style="margin-bottom:0" id="notEvidence"></p>
     </div>
 
     <h2 style="font-size:1.15rem">Take your data with you</h2>
@@ -275,6 +286,15 @@ const LINE_H = 1.9, PARA_GAP = 1.0;
    found recall was much better for high-level units (.73) than for
    details (.46), which is why the two are recorded separately.
    ======================================================================= */
+/* Short-mode warm-up. Not one of the seven passages and never analysed: it
+   exists only to teach the button before the first real passage. In the full
+   run the thixotropy passage does that job instead. */
+const WARMUP = {
+  id: "P0s_warmup", practice: true, warmup: true, novel: "",
+  paras: ["Press the button once for each word. Read at your normal pace, and do not try to memorise anything."],
+  q: []
+};
+
 const PASSAGES = [
   { id: "P0_thixotropy", practice: true, novel: "thixotropy", paras: [
     "Some liquids refuse to behave the way our intuitions say a liquid should. Ordinary water flows at the same rate whether you stir it gently or violently. Many industrial fluids do not. Stir them hard and they turn runny, and leave them alone and they slowly stiffen again into something closer to a soft paste.",
@@ -503,6 +523,33 @@ function assignConditions(code) {
   return LATIN_BASE.map(function (b) { return CONDITIONS[(b + r) % 3]; });
 }
 
+/* ---------------------------------------------------------------------
+   SHORT MODE
+   Each reader sees ONE passage in each of the three modes. The six test
+   passages fall into three pairs that share a Latin-square column:
+
+       pair A = passages 0 and 3   ->  condition (0 + r) mod 3
+       pair B = passages 1 and 4   ->  condition (1 + r) mod 3
+       pair C = passages 2 and 5   ->  condition (2 + r) mod 3
+
+   The row r rotates the conditions exactly as in the full run, and one bit
+   of the same hash picks which member of each pair the reader gets. So a
+   reader always ends up with one passage per condition, and across the
+   class every passage still appears in every condition, because r cycles
+   through all three values independently of which pair member was chosen.
+   --------------------------------------------------------------------- */
+const SHORT_PAIRS = [[0, 3], [1, 4], [2, 5]];
+
+function shortSelection(code) {
+  const h = codeHash(code);
+  const r = h % 3;
+  const bits = Math.floor(h / 3);
+  return SHORT_PAIRS.map(function (pair, gi) {
+    const idx = pair[(bits >> gi) & 1];
+    return { index: idx, condition: CONDITIONS[(LATIN_BASE[idx] + r) % 3] };
+  });
+}
+
 
 /* =======================================================================
    PASSAGE PREPARATION
@@ -531,12 +578,13 @@ function prepare(passage) {
 
   words.forEach(function (w) {
     const core = alnum(w.token);
+    /* novel === "" would otherwise match any token with no letters at all. */
     w.wordLength = core.length;                       /* letters and digits only */
     w.tokenLength = w.token.length;                   /* what is actually masked */
     w.isDigit = /[0-9]/.test(w.token) ? 1 : 0;
     /* Sentence-final: terminal punctuation, allowing a closing quote or bracket. */
     w.isSentEnd = /[.!?]["'’”)\]]*$/.test(w.token) ? 1 : 0;
-    w.isNovel = (core.toLowerCase() === novel) ? 1 : 0;
+    w.isNovel = (novel && core.toLowerCase() === novel) ? 1 : 0;
     w.isFirstContent = 0;
     w.isLineFirst = 0;
   });
@@ -586,7 +634,7 @@ function applyLineFlags(words, lines) {
    STATE
    ======================================================================= */
 const state = {
-  code: "", order: [], condOf: {}, seq: [], seqIdx: 0,
+  code: "", mode: "short", order: [], condOf: {}, seq: [], seqIdx: 0,
   phase: "practice",
   words: [], lines: [], fontPx: 0, maxChars: 0,
   wordIdx: -1, onsetMs: null, awaiting: false, focusLost: false,
@@ -719,11 +767,14 @@ function currentEntry() { return state.seq[state.seqIdx]; }
 function showReady() {
   const e = currentEntry();
   const isPractice = e.passage.practice;
-  $("readyTitle").textContent = isPractice ? "Practice passage" : "Next passage";
+  $("readyTitle").textContent = isPractice
+    ? (e.passage.warmup ? "Quick warm-up" : "Practice passage") : "Next passage";
   $("readyMode").innerHTML = "<strong>" + COND_LABEL[e.condition] + "</strong>";
   $("readyModeDesc").textContent = COND_DESC[e.condition];
   $("readyProgress").textContent = isPractice
-    ? "This one is practice. Nothing about it counts."
+    ? (e.passage.warmup
+        ? "One short sentence, just to get used to the button. Nothing about it counts."
+        : "This one is practice. Nothing about it counts.")
     : "Passage " + state.seqIdx + " of " + (state.seq.length - 1) + ".";
   showScreen("readyScreen");
 }
@@ -840,10 +891,12 @@ function endPassage() {
   state.qResults = [];
   const e = currentEntry();
   /* Shuffle the options so the correct answer is not always in position 0. */
-  state.qShuffled = e.passage.q.map(function (q) {
+  state.qShuffled = (e.passage.q || []).map(function (q) {
     const opts = q[2].map(function (text, i) { return { text: text, correct: i === 0 }; });
     return { type: q[0], prompt: q[1], options: shuffle(opts) };
   });
+  /* The short-mode warm-up carries no questions. */
+  if (!state.qShuffled.length) { finishPassage(); return; }
   showQuestion();
 }
 
@@ -968,6 +1021,18 @@ function finish() {
     "The 1982 study found recall was much better for high-level topic units (.73) than for " +
     "details (.46); with six questions of each type you cannot see that, but the class total might.";
 
+  $("notEvidence").innerHTML =
+    "<strong>What this is not.</strong> You read " +
+    (state.mode === "short" ? "one passage" : "two passages") + " per display mode" +
+    (state.mode === "short"
+      ? ", which is one text per condition. A single passage differs from another in a hundred ways " +
+        "besides how it was displayed, so any gap between your three numbers is at least as likely " +
+        "to be about the passages as about the techniques. "
+      : ". Reading times vary enormously from word to word and from person to person, and with this " +
+        "little data your three condition means are mostly noise. ") +
+    "The 1982 result is a claim about group means across many readers and many passages. Your " +
+    "numbers are here so you can see what one person contributes to that, not so you can conclude " +
+    "anything from them.";
   $("csvBox").value = toCSV(state.rows);
   showScreen("resultsScreen");
   sendToSheet();
@@ -978,7 +1043,7 @@ function finish() {
    DATA OUT
    ======================================================================= */
 const COLUMNS = [
-  "participant_code", "passage_id", "condition", "phase", "row_type",
+  "participant_code", "run_mode", "passage_id", "condition", "phase", "row_type",
   "word_index", "word", "word_length", "token_length", "reading_time_ms",
   "is_first_word_of_line", "is_last_word_in_sentence", "is_last_word_in_paragraph",
   "is_first_content_word_of_paragraph", "is_novel_term", "is_digit", "paragraph_index",
@@ -998,6 +1063,7 @@ function enrich(r) {
   const o = {};
   COLUMNS.forEach(function (c) { o[c] = (r[c] === undefined || r[c] === null) ? "" : r[c]; });
   o.participant_code = state.code;
+  o.run_mode = state.mode;
   o.latin_row = codeHash(state.code) % 3;
   o.chars_per_line = state.maxChars;
   o.font_px = state.fontPx;
@@ -1101,22 +1167,35 @@ function sendToSheet() {
    NAVIGATION
    ======================================================================= */
 function buildSequence() {
-  const conds = assignConditions(state.code);
   const test = PASSAGES.filter(function (p) { return !p.practice; });
-  const entries = test.map(function (p, i) { return { passage: p, condition: conds[i] }; });
-  const practice = PASSAGES.filter(function (p) { return p.practice; })[0];
-  /* Practice is always moving window, as the paradigm of interest. */
+  let entries, practice;
+
+  if (state.mode === "short") {
+    entries = shortSelection(state.code).map(function (sel) {
+      return { passage: test[sel.index], condition: sel.condition };
+    });
+    practice = WARMUP;
+  } else {
+    const conds = assignConditions(state.code);
+    entries = test.map(function (p, i) { return { passage: p, condition: conds[i] }; });
+    practice = PASSAGES.filter(function (p) { return p.practice; })[0];
+  }
+
+  /* Practice is always moving window, the paradigm of interest. */
   state.seq = [{ passage: practice, condition: "moving_window" }].concat(shuffle(entries));
   state.seqIdx = 0;
   state.condOf = {};
   state.seq.forEach(function (e) { state.condOf[e.passage.id] = e.condition; });
 }
 
-$("btnBegin").addEventListener("click", function () {
+function beginRun(mode) {
+  state.mode = mode;
   state.code = makeCode();
   $("pcodeText").textContent = state.code;
   showScreen("codeScreen");
-});
+}
+$("btnShort").addEventListener("click", function () { beginRun("short"); });
+$("btnFull").addEventListener("click", function () { beginRun("full"); });
 $("btnDecline").addEventListener("click", function () { showScreen("declineScreen"); });
 $("btnReconsider").addEventListener("click", function () { showScreen("consentScreen"); });
 $("btnToInstructions").addEventListener("click", function () {
