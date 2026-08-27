@@ -1,0 +1,1140 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Self-Paced Reading &mdash; Just, Carpenter &amp; Woolley (1982)</title>
+<style>
+  :root{
+    --bg:#101014; --fg:#f2f2f4; --dim:#a0a0ab; --faint:#6f6f7d;
+    --accent:#7cc6ff; --panel:#1b1b22; --line:#32323d;
+    --good:#6ee7a0; --bad:#ff8f8f;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+  html,body{height:100%;margin:0;}
+  body{
+    background:var(--bg);color:var(--fg);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    font-size:17px;line-height:1.5;
+    overscroll-behavior:none;touch-action:manipulation;-webkit-text-size-adjust:100%;
+  }
+  #app{min-height:100%;min-height:100dvh;display:flex;align-items:center;justify-content:center;padding:20px;}
+  .screen{display:none;width:100%;max-width:660px;}
+  .screen.active{display:block;}
+  h1{font-size:1.45rem;margin:0 0 .6em;line-height:1.25;}
+  p{margin:0 0 1em;} ul{margin:0 0 1em;padding-left:1.25em;} li{margin-bottom:.4em;}
+  .dim{color:var(--dim);} .small{font-size:.87rem;}
+  .panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin:0 0 18px;}
+  button{
+    font:inherit;font-weight:600;cursor:pointer;border-radius:10px;border:1px solid var(--line);
+    padding:14px 22px;margin:0 10px 10px 0;background:#26262f;color:var(--fg);
+    min-height:48px;touch-action:manipulation;
+  }
+  button.primary{background:var(--accent);color:#0b1620;border-color:var(--accent);}
+  button:active{filter:brightness(1.15);}
+  code{background:#26262f;padding:2px 6px;border-radius:5px;font-size:.9em;}
+  .pcode{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+    font-size:2rem;letter-spacing:.22em;color:var(--accent);font-weight:700;}
+
+  /* ---------------- reading display ---------------- */
+  #taskScreen{max-width:100%;height:100%;}
+  #taskScreen.active{display:flex;flex-direction:column;height:100dvh;padding:0;}
+  #bar{flex:0 0 auto;padding:8px 14px;color:var(--faint);font-size:.78rem;
+       display:flex;justify-content:space-between;border-bottom:1px solid var(--line);}
+  #readingWrap{
+    flex:1 1 auto;position:relative;overflow:hidden;
+    display:flex;align-items:center;justify-content:center;padding:14px;
+  }
+  /* The dash mask only preserves word shape if every glyph is the same width,
+     which is why this is monospace. The 1982 study used an 80x22 fixed-width
+     character terminal, so this is faithful rather than merely convenient. */
+  #page{
+    font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,"Courier New",monospace;
+    white-space:pre;letter-spacing:0;width:100%;
+  }
+  #page .ln{display:block;}
+  #single{
+    display:none;
+    font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,"Courier New",monospace;
+    white-space:pre;text-align:center;width:100%;
+  }
+  #probe{position:absolute;visibility:hidden;white-space:pre;left:-9999px;top:0;
+    font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,"Courier New",monospace;}
+  #tapbar{
+    display:none;flex:0 0 auto;width:100%;margin:0;border-radius:0;
+    border:none;border-top:1px solid var(--line);
+    min-height:104px;font-size:1.2rem;font-weight:800;letter-spacing:.08em;
+    background:#1f2c38;color:#cfe8ff;
+  }
+  #tapbar.show{display:block;}
+  #keyhint{flex:0 0 auto;text-align:center;color:var(--faint);font-size:.82rem;padding:10px 0 16px;}
+
+  /* ---------------- questions ---------------- */
+  .qopt{display:block;width:100%;text-align:left;margin:0 0 10px;}
+  #qprompt{font-size:1.15rem;font-weight:600;margin-bottom:1em;}
+
+  /* ---------------- results ---------------- */
+  table{border-collapse:collapse;width:100%;font-size:.95rem;}
+  th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);}
+  th{color:var(--dim);font-weight:600;font-size:.85rem;text-transform:uppercase;letter-spacing:.04em;}
+  td.num{font-family:ui-monospace,Menlo,Consolas,monospace;text-align:right;}
+  #csvBox{width:100%;height:120px;background:#0a0a0e;color:var(--dim);border:1px solid var(--line);
+    border-radius:8px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:10px;padding:8px;white-space:pre;}
+  #uploadStatus{font-size:.85rem;color:var(--dim);min-height:1.2em;}
+  .hide{display:none;}
+</style>
+</head>
+<body>
+<span id="probe"></span>
+<div id="app">
+
+  <!-- 1. CONSENT -->
+  <section id="consentScreen" class="screen active">
+    <h1>Self-Paced Reading</h1>
+    <p class="dim">PSYC 572 / LING 505 &mdash; a classroom replication of Just, Carpenter &amp; Woolley (1982)</p>
+    <div class="panel">
+      <p><strong>What you will do.</strong> You will read seven short science passages, one word at
+      a time. You press a button to bring up each next word, so you control how long you spend on
+      every word. After each passage there are two quick multiple-choice questions about what you
+      just read.</p>
+      <p><strong>How long.</strong> About 12 minutes.</p>
+      <p><strong>Voluntary.</strong> Taking part is entirely voluntary. You may stop at any point by
+      closing this page, and nothing will be recorded.</p>
+      <p><strong>Anonymity.</strong> No identifying information is collected. There is no login and
+      you are not asked for your name or email. You are assigned a random 6-character code that is
+      not linked to you. Recorded data are: how long you spent on each word, your answers to the
+      comprehension questions, and basic device information (browser identity string, screen size).</p>
+      <p class="small dim" style="margin-bottom:0">This is a teaching demonstration, not research.
+      It is not designed to produce publishable data and has not been reviewed by an IRB.</p>
+    </div>
+    <button id="btnBegin" class="primary">Begin</button>
+    <button id="btnDecline">I&rsquo;d rather not</button>
+  </section>
+
+  <section id="declineScreen" class="screen">
+    <h1>No problem.</h1>
+    <p>Nothing has been recorded. You can close this tab.</p>
+    <button id="btnReconsider">Back to the start</button>
+  </section>
+
+  <!-- 2. CODE -->
+  <section id="codeScreen" class="screen">
+    <h1>Your participant code</h1>
+    <p class="pcode" id="pcodeText">------</p>
+    <p>This code was generated randomly in your browser just now. It is the only label attached to
+    your data. It also decides which passages you see in which display mode, so everyone in the room
+    gets a slightly different arrangement.</p>
+    <button id="btnToInstructions" class="primary">Continue</button>
+  </section>
+
+  <!-- 3. INSTRUCTIONS -->
+  <section id="instrScreen" class="screen">
+    <h1>Instructions</h1>
+    <div class="panel">
+      <p>Each passage is shown <strong>one word at a time</strong>. Press the button to bring up the
+      next word. The word you are on stays visible until you press again, so you control the pace.</p>
+      <p id="respHint"></p>
+      <p><strong>Read naturally.</strong> Do not try to memorise, and do not race. Read at the speed
+      you would normally read something you wanted to understand.</p>
+      <p>The display changes between passages &mdash; sometimes words appear in place within the
+      page, sometimes alone in the middle of the screen, sometimes building up as you go. That
+      variation is the thing being studied.</p>
+      <p style="margin-bottom:0">Two multiple-choice questions follow each passage. You cannot go
+      back and re-read, so read carefully the first time.</p>
+    </div>
+    <button id="btnStartPractice" class="primary">Start the practice passage</button>
+  </section>
+
+  <!-- INTERSTITIAL -->
+  <section id="readyScreen" class="screen">
+    <h1 id="readyTitle">Next passage</h1>
+    <div class="panel">
+      <p id="readyMode" style="margin-bottom:.6em"></p>
+      <p class="small dim" id="readyModeDesc" style="margin-bottom:0"></p>
+    </div>
+    <p class="dim" id="readyProgress"></p>
+    <button id="btnStartPassage" class="primary">Begin passage</button>
+  </section>
+
+  <!-- TASK -->
+  <section id="taskScreen" class="screen">
+    <div id="bar"><span id="barLeft"></span><span id="barRight"></span></div>
+    <div id="readingWrap">
+      <div id="page"></div>
+      <div id="single"></div>
+    </div>
+    <button id="tapbar" type="button">NEXT WORD</button>
+    <div id="keyhint"></div>
+  </section>
+
+  <!-- QUESTIONS -->
+  <section id="questionScreen" class="screen">
+    <p class="dim small" id="qCounter"></p>
+    <div id="qprompt"></div>
+    <div id="qopts"></div>
+  </section>
+
+  <!-- RESULTS -->
+  <section id="resultsScreen" class="screen">
+    <h1>Done &mdash; thank you</h1>
+    <p class="dim">Participant code <code id="pcodeEcho"></code></p>
+
+    <h2 style="font-size:1.15rem">Your mean reading time per word</h2>
+    <table>
+      <thead><tr><th>Display condition</th><th style="text-align:right">Your mean</th>
+        <th style="text-align:right">Words</th><th style="text-align:right">1982 paper</th></tr></thead>
+      <tbody id="condRows"></tbody>
+    </table>
+    <p class="small dim" style="margin-top:14px" id="condNote"></p>
+
+    <h2 style="font-size:1.15rem">Your comprehension</h2>
+    <p id="compSummary" class="dim"></p>
+
+    <div class="panel">
+      <p style="margin-bottom:0"><strong>What this is not.</strong> You read two passages per
+      condition. Reading times vary enormously from word to word and from person to person, and with
+      this little data your three condition means are mostly noise. The 1982 result is a claim about
+      group means across many readers and many passages. Your numbers are here so you can see what
+      one person contributes to that, not so you can conclude anything from them.</p>
+    </div>
+
+    <h2 style="font-size:1.15rem">Take your data with you</h2>
+    <div id="uploadStatus"></div>
+    <button id="btnDownload" class="primary">Download my data (CSV)</button>
+    <button id="btnCopy">Copy CSV to clipboard</button>
+    <p class="small dim" id="copyNote" style="margin-top:6px"></p>
+    <textarea id="csvBox" readonly spellcheck="false"></textarea>
+    <p class="small dim">If the download button does nothing (this happens on some phone browsers),
+    select the text above and copy it by hand.</p>
+  </section>
+
+</div>
+
+<script>
+"use strict";
+
+/* =======================================================================
+   CONFIGURATION
+   ======================================================================= */
+
+/* ---------------------------------------------------------------------
+   GOOGLE APPS SCRIPT ENDPOINT
+   The SAME endpoint used by the lexical decision demo. Paste your deployed
+   Web App URL between the quotes to collect data centrally; leave empty to
+   run download-only. See ../apps_script.gs and ../README.md.
+   --------------------------------------------------------------------- */
+const APPS_SCRIPT_URL = "";
+
+/* Display conditions, in the paper's own terms. */
+const CONDITIONS = ["moving_window", "stationary_window", "cumulative"];
+
+const COND_LABEL = {
+  moving_window:     "Moving window",
+  stationary_window: "Stationary window",
+  cumulative:        "Cumulative"
+};
+const COND_DESC = {
+  moving_window:
+    "The passage is on screen as a field of dashes. Each word you call up replaces its dashes, " +
+    "and the word before it turns back into dashes. Only one word is readable at a time, but you " +
+    "can still see the shape of the text around it.",
+  stationary_window:
+    "Each word appears on its own in the middle of the screen and replaces the one before it. " +
+    "There is no page layout to look at.",
+  cumulative:
+    "Words appear in their proper place on the page and stay there, so the passage builds up in " +
+    "front of you as you read."
+};
+
+/* Mean reading time per word, msec, Table 1 of the paper. Shown to the
+   participant and to the class for comparison only. */
+const PAPER_MS = { moving_window: 441, stationary_window: 495, cumulative: 451 };
+
+/* Layout. The 1982 study used an 80 x 22 double-spaced character display;
+   MAX_CHARS mirrors that upper bound, and the text is double-spaced. */
+const FONT_MAX = 26, FONT_MIN = 11;
+const MIN_CHARS = 28, MAX_CHARS = 80;
+const LINE_H = 1.9, PARA_GAP = 1.0;
+
+/* =======================================================================
+   PASSAGES  --  ALL TEXT HERE IS ORIGINAL, WRITTEN FOR THIS DEMO.
+   None of it is taken or adapted from Just, Carpenter & Woolley (1982),
+   from Just & Carpenter (1980), or from any other published source. The
+   1982 passages were roughly 130 words of expository science; these match
+   that description and nothing else about them.
+
+   novel: the one genuinely unfamiliar technical term in the passage. This
+   is the field that drives is_novel_term. EDIT IT HERE if you change a
+   passage. It is matched case-insensitively against the word with its
+   punctuation stripped, so "thixotropy," still counts.
+
+   q: two comprehension questions per passage, [type, prompt, options,
+   indexOfCorrectOption]. The correct option is written first and the
+   options are shuffled at run time, so position carries no information.
+   "topic" probes the gist; "detail" probes one specific fact. The paper
+   found recall was much better for high-level units (.73) than for
+   details (.46), which is why the two are recorded separately.
+   ======================================================================= */
+const PASSAGES = [
+  { id: "P0_thixotropy", practice: true, novel: "thixotropy", paras: [
+    "Some liquids refuse to behave the way our intuitions say a liquid should. Ordinary water flows at the same rate whether you stir it gently or violently. Many industrial fluids do not. Stir them hard and they turn runny, and leave them alone and they slowly stiffen again into something closer to a soft paste.",
+    "Engineers call this behaviour thixotropy, and it turns out to be remarkably useful. The mud pumped down an oil well is designed to work exactly this way. While the drill is turning, the mud stays thin enough to circulate freely and carry crushed rock up to the surface. The moment the pumps stop, the mud thickens and holds that rock in place, instead of letting it settle back down the hole and jam the drill."],
+    q: [["topic", "What is this passage mainly about?",
+         ["Fluids that change thickness when they are disturbed",
+          "The engineering of deep oil wells",
+          "Why water always flows at the same rate"]],
+        ["detail", "What does the drilling mud do when the pumps stop?",
+         ["It thickens and holds the rock in place",
+          "It thins out and drains away",
+          "It hardens permanently around the drill"]]] },
+
+  { id: "P1_polynya", novel: "polynya", paras: [
+    "Every winter the ocean around Antarctica freezes over, and the ice can stretch for 1,000 kilometres. Satellite images of that frozen surface show something strange. In certain places, year after year, wide patches of open water appear in the middle of the ice and stay open through the coldest months.",
+    "Oceanographers call such a patch a polynya. Some are held open by wind that blows steadily off the continent and pushes new ice away as fast as it can form. Others are opened from below, where warmer water rises and melts the underside of the ice.",
+    "These gaps matter far beyond their size. They let heat escape from the ocean into the air, and the very cold, salty water they leave behind sinks toward the sea floor and drives currents that reach every ocean on the planet."],
+    q: [["topic", "What is this passage mainly about?",
+         ["Patches of open water that persist within sea ice",
+          "How satellites photograph the polar regions",
+          "The temperature at which seawater freezes"]],
+        ["detail", "What happens to the cold, salty water left behind?",
+         ["It sinks toward the sea floor",
+          "It evaporates into the atmosphere",
+          "It freezes into a new surface layer"]]] },
+
+  { id: "P2_guttation", novel: "guttation", paras: [
+    "On cool mornings in late spring you can sometimes find rows of water droplets balanced along the edge of a leaf. Most people assume this is dew, condensed out of the damp night air. Often it is not. Dew forms across a whole cold surface, but these droplets appear only at particular points on the leaf margin.",
+    "Botanists call the process guttation. Roots keep pushing water upward through the night, and when the air is already too humid for the leaf to lose that water as vapour, the pressure forces liquid out through specialised pores near the leaf tip.",
+    "The droplets are not pure water. They carry dissolved sugars and minerals from inside the plant, which is why a leaf that guttates heavily ends up with pale crusted marks along its rim once the water evaporates."],
+    q: [["topic", "What is this passage mainly about?",
+         ["Droplets on leaves that are not actually dew",
+          "How plants survive a cold spring night",
+          "The chemistry of ordinary dew"]],
+        ["detail", "Where do the droplets emerge from?",
+         ["Specialised pores near the leaf tip",
+          "Small cracks in the woody stem",
+          "The underside of the root system"]]] },
+
+  { id: "P3_auxetic", novel: "auxetic", paras: [
+    "Stretch an ordinary rubber band and it gets longer and, at the same time, noticeably thinner. Squeeze it and it bulges outward instead. Almost every familiar material behaves this way, and engineers long treated it as a fixed fact about solid matter.",
+    "A small class of materials does the opposite. Pull on them and they grow wider. Materials scientists describe these as auxetic, and the trick lies not in the substance itself but in its internal geometry. If the microscopic structure is built from hinged cells folded inward, then pulling on the sheet swings those hinges open and the whole thing expands sideways.",
+    "Because such a material thickens exactly where it is being stretched, it resists denting far better than a conventional foam, which is why designers have tested it in body armour and running shoes."],
+    q: [["topic", "What is this passage mainly about?",
+         ["Materials that grow wider when you pull on them",
+          "How rubber bands are manufactured",
+          "Why foams are used in protective equipment"]],
+        ["detail", "What is responsible for the unusual behaviour?",
+         ["The internal geometry of the structure",
+          "The chemical composition of the substance",
+          "The temperature at which it is stretched"]]] },
+
+  { id: "P4_libration", novel: "libration", paras: [
+    "The Moon is often said to keep one face permanently turned toward the Earth, and the statement is very nearly true. It rotates once for every orbit it completes, so the same familiar pattern of dark plains faces us night after night.",
+    "The match is not perfect. The lunar orbit is slightly elliptical, so the Moon speeds up when it is closer to us and slows down when it is further away, while its rotation stays constant. The two fall in and out of step, and the Moon appears to rock gently back and forth.",
+    "Astronomers call this slow wobble libration. It tips the Moon a few degrees in each direction over the course of a month, and because of it we can see about 59 percent of the lunar surface from Earth rather than exactly half."],
+    q: [["topic", "What is this passage mainly about?",
+         ["Why we can see more than half of the Moon",
+          "How the Moon formed early in its history",
+          "Why the Moon appears to change brightness"]],
+        ["detail", "About how much of the lunar surface can be seen from Earth?",
+         ["About 59 percent", "Exactly 50 percent", "About 75 percent"]]] },
+
+  { id: "P5_trophallaxis", novel: "trophallaxis", paras: [
+    "A colony of ants can look like a crowd of individuals rushing past each other with no particular purpose. Watch two ants meet, though, and you will often see them stop, touch antennae, and hold their mouthparts together for a second or two before moving on.",
+    "They are passing food. An ant that has fed stores liquid in a separate chamber of its gut and later brings it back up to share with nestmates. Entomologists call this exchange trophallaxis, and in some species a single meal passes through 30 workers within an hour.",
+    "The transfer carries more than nutrition. Chemical signals travel with the food, spreading news about the queen and about what the colony needs, so that a society with no central control can still behave as though it were coordinated."],
+    q: [["topic", "What is this passage mainly about?",
+         ["How ants share food and information by mouth",
+          "How ants build and defend their nests",
+          "Why ants follow chemical trails to food"]],
+        ["detail", "What travels along with the food?",
+         ["Chemical signals about the colony",
+          "Bacteria that help digest wood",
+          "Eggs laid by the queen"]]] },
+
+  { id: "P6_seiche", novel: "seiche", paras: [
+    "Wind blowing steadily along the length of a large lake does not merely raise waves on the surface. It also drags water toward the downwind shore and piles it up there, so the whole lake sits very slightly tilted for as long as the wind keeps blowing.",
+    "When the wind drops, the tilt collapses. The raised water slides back, overshoots the level position, and piles up against the opposite shore instead. The lake then rocks slowly from end to end, much as water rocks in a bowl carried across a room.",
+    "Limnologists call this oscillation a seiche. On the largest lakes a single swing can take 8 hours, and the water level at the shore may rise and fall by a metre or more, long after the wind that started it has died away completely."],
+    q: [["topic", "What is this passage mainly about?",
+         ["A slow rocking motion of water in large lakes",
+          "How wind generates ordinary surface waves",
+          "Why lake levels change with the seasons"]],
+        ["detail", "How long can a single swing take on the largest lakes?",
+         ["About 8 hours", "About 8 minutes", "About 8 days"]]] }
+];
+
+/* Function words, used only to find the FIRST CONTENT WORD of a paragraph.
+   The paper treated that as its own predictor (an extra 94 msec in the
+   moving-window condition). "Content" here means simply "not on this list";
+   it is a blunt instrument and worth saying so in class. */
+const FUNCTION_WORDS = ("a an the and but or nor for yet so in on at by to of off up out as is are " +
+  "was were be been being am do does did have has had having it its they them their there here he " +
+  "she his her we us our you your i me my this that these those then than when where while if " +
+  "because from with without into onto over under about after before during through between among " +
+  "not no all any some most more much many few each every both either neither very just only also " +
+  "even still again once will would can could may might must shall should what which who whom " +
+  "whose how why does not").split(/\s+/).reduce(function (m, w) { m[w] = 1; return m; }, {});
+
+
+/* =======================================================================
+   TIMING
+   -----------------------------------------------------------------------
+   Same discipline as the lexical decision demo. Project this next to the
+   reading display if it helps.
+
+   1. performance.now(), never Date.now().
+      Date.now() is wall-clock: quantised to the millisecond, steppable by
+      an NTP correction mid-session, and not monotonic. performance.now()
+      is a monotonic clock measured from a fixed page origin.
+
+   2. Each word's clock starts after that word's pixels change, not after
+      its DOM changes. Assigning textContent only marks the document dirty;
+      the browser paints at the next display refresh. Starting the clock at
+      assignment time charges the reader for the browser's latency (0-16.7
+      ms on a 60 Hz panel, more on a slow frame) and adds it as noise to
+      EVERY WORD. In a self-paced reading study that is roughly 940 words
+      per participant, so this is not a rounding error; it is a systematic
+      bias on every observation you will analyse. So: assign the DOM, then
+      requestAnimationFrame TWICE. The first callback runs before the paint
+      of the frame our change belongs to; the second runs at the start of
+      the following frame, once the word has been committed to the screen.
+      That second callback's timestamp is on the performance.now() timebase
+      and is used directly as word onset.
+
+   3. The button press is timestamped on the first line of the raw handler,
+      before anything else happens. We prefer event.timeStamp when the
+      browser puts it on the performance timebase, because it is stamped
+      closer to the physical input than any JavaScript that runs afterwards
+      and it survives event-loop congestion. It is sanity-checked and falls
+      back to performance.now().
+
+   4. keydown, not keyup; pointerdown, not click. keyup adds however long
+      the reader holds the key down. click on a touchscreen can trail the
+      actual touch by hundreds of milliseconds.
+
+   WHAT THIS STILL DOES NOT BUY YOU. We do not know when the display
+   physically illuminated, we do not know the panel's input lag, and USB,
+   Bluetooth and touchscreen polling each add their own latency and jitter.
+   Those are roughly constant per device, so they inflate every reading
+   time on a given laptop by about the same amount. That is survivable for
+   WITHIN-participant comparisons like condition and word length, and it is
+   exactly why the between-device comparison of raw means is not meaningful
+   here. The 1982 study had a dedicated response button on lab hardware.
+   ======================================================================= */
+
+let estFrameMs = null;
+(function estimateFrame() {
+  const s = []; let last = null, n = 0;
+  function step(ts) {
+    if (last !== null) s.push(ts - last);
+    last = ts;
+    if (++n < 22) requestAnimationFrame(step);
+    else if (s.length) {
+      const q = s.slice().sort(function (a, b) { return a - b; });
+      estFrameMs = Math.round(q[Math.floor(q.length / 2)] * 100) / 100;
+    }
+  }
+  requestAnimationFrame(step);
+})();
+
+function eventTime(e, fallbackNow) {
+  const ts = e.timeStamp;
+  if (typeof ts === "number" && ts > 0 && ts <= fallbackNow + 1) return ts;
+  return fallbackNow;
+}
+
+
+/* =======================================================================
+   RANDOMISATION AND COUNTERBALANCING
+   ======================================================================= */
+function randInt(n) {
+  if (window.crypto && window.crypto.getRandomValues) {
+    const a = new Uint32Array(1);
+    const limit = Math.floor(4294967296 / n) * n;
+    let v;
+    do { window.crypto.getRandomValues(a); v = a[0]; } while (v >= limit);
+    return v % n;
+  }
+  return Math.floor(Math.random() * n);
+}
+function shuffle(arr) {
+  const a = arr.slice();
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = randInt(i + 1);
+    const t = a[i]; a[i] = a[j]; a[j] = t;
+  }
+  return a;
+}
+
+function makeCode() {
+  const alphabet = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
+  let s = "";
+  for (let i = 0; i < 6; i++) s += alphabet.charAt(randInt(alphabet.length));
+  return s;
+}
+
+/* Stable small hash of the participant code, so the Latin-square row is
+   reproducible from the code alone. Whoever analyses the data can re-derive
+   which condition a participant saw a passage in without trusting the file. */
+function codeHash(code) {
+  let h = 0;
+  for (let i = 0; i < code.length; i++) h = (h * 31 + code.charCodeAt(i)) >>> 0;
+  return h;
+}
+
+/* ---------------------------------------------------------------------
+   LATIN SQUARE
+   Six test passages, three conditions, two passages per condition per
+   participant. Base row assigns passages 0..5 to conditions 0,1,2,0,1,2;
+   participant row r rotates that by r, where r = hash(code) mod 3.
+
+     r=0   P1 P2 P3 P4 P5 P6  ->  MW SW CU MW SW CU
+     r=1                      ->  SW CU MW SW CU MW
+     r=2                      ->  CU MW SW CU MW SW
+
+   Over the three rows every passage appears once in every condition, and
+   every participant gets exactly two passages per condition. With a class
+   of about 14 that gives roughly 5/5/4 participants per row.
+   --------------------------------------------------------------------- */
+const LATIN_BASE = [0, 1, 2, 0, 1, 2];
+
+function assignConditions(code) {
+  const r = codeHash(code) % 3;
+  return LATIN_BASE.map(function (b) { return CONDITIONS[(b + r) % 3]; });
+}
+
+
+/* =======================================================================
+   PASSAGE PREPARATION
+   Tokenise, then compute every positional flag from the text itself so the
+   flags cannot drift out of step with what was actually displayed.
+   Punctuation travels with the word before it, as in the paper: "Periods
+   and commas were presented with the words that preceded them."
+   ======================================================================= */
+function alnum(s) { return s.replace(/[^A-Za-z0-9]/g, ""); }
+
+function prepare(passage) {
+  const words = [];
+  const novel = alnum(passage.novel).toLowerCase();
+
+  passage.paras.forEach(function (text, pi) {
+    const toks = text.trim().split(/\s+/);
+    toks.forEach(function (tok, ti) {
+      words.push({
+        token: tok,
+        para: pi,
+        idxInPara: ti,
+        isParaLast: (ti === toks.length - 1) ? 1 : 0
+      });
+    });
+  });
+
+  words.forEach(function (w) {
+    const core = alnum(w.token);
+    w.wordLength = core.length;                       /* letters and digits only */
+    w.tokenLength = w.token.length;                   /* what is actually masked */
+    w.isDigit = /[0-9]/.test(w.token) ? 1 : 0;
+    /* Sentence-final: terminal punctuation, allowing a closing quote or bracket. */
+    w.isSentEnd = /[.!?]["'’”)\]]*$/.test(w.token) ? 1 : 0;
+    w.isNovel = (core.toLowerCase() === novel) ? 1 : 0;
+    w.isFirstContent = 0;
+    w.isLineFirst = 0;
+  });
+
+  /* First content word of each paragraph. */
+  const seenPara = {};
+  words.forEach(function (w) {
+    if (seenPara[w.para]) return;
+    if (!FUNCTION_WORDS[alnum(w.token).toLowerCase()]) {
+      w.isFirstContent = 1;
+      seenPara[w.para] = 1;
+    }
+  });
+
+  return words;
+}
+
+/* Greedy wrap to maxChars, breaking at paragraph boundaries. Returns an
+   array of lines, each an array of word indices. This is also what defines
+   is_first_word_of_line, so the flag always matches the layout the reader
+   actually saw. */
+function wrapLines(words, maxChars) {
+  const lines = [];
+  let cur = [], len = 0, curPara = words.length ? words[0].para : 0;
+  for (let i = 0; i < words.length; i++) {
+    const w = words[i];
+    if (w.para !== curPara) {
+      if (cur.length) lines.push(cur);
+      cur = []; len = 0; curPara = w.para;
+    }
+    if (cur.length === 0) { cur = [i]; len = w.tokenLength; continue; }
+    const need = len + 1 + w.tokenLength;
+    if (need > maxChars) { lines.push(cur); cur = [i]; len = w.tokenLength; }
+    else { cur.push(i); len = need; }
+  }
+  if (cur.length) lines.push(cur);
+  return lines;
+}
+
+function applyLineFlags(words, lines) {
+  words.forEach(function (w) { w.isLineFirst = 0; });
+  lines.forEach(function (ln) { if (ln.length) words[ln[0]].isLineFirst = 1; });
+}
+
+
+/* =======================================================================
+   STATE
+   ======================================================================= */
+const state = {
+  code: "", order: [], condOf: {}, seq: [], seqIdx: 0,
+  phase: "practice",
+  words: [], lines: [], fontPx: 0, maxChars: 0,
+  wordIdx: -1, onsetMs: null, awaiting: false, focusLost: false,
+  inputMethod: "unknown",
+  rows: [], qIdx: 0, qShuffled: [], passageScore: 0, qResults: []
+};
+
+const DEVICE = {
+  userAgent: navigator.userAgent,
+  screenW: (window.screen && window.screen.width) || 0,
+  screenH: (window.screen && window.screen.height) || 0,
+  dpr: window.devicePixelRatio || 1
+};
+
+const TOUCH = (navigator.maxTouchPoints > 0) ||
+              (window.matchMedia && window.matchMedia("(pointer: coarse)").matches) ||
+              ("ontouchstart" in window);
+
+const $ = function (id) { return document.getElementById(id); };
+
+function showScreen(id) {
+  const all = document.querySelectorAll(".screen");
+  for (let i = 0; i < all.length; i++) all[i].classList.remove("active");
+  $(id).classList.add("active");
+  window.scrollTo(0, 0);
+}
+
+function noteFocusLoss() { if (state.awaiting) state.focusLost = true; }
+window.addEventListener("blur", noteFocusLoss);
+window.addEventListener("pagehide", noteFocusLoss);
+document.addEventListener("visibilitychange", function () {
+  if (document.visibilityState !== "visible") noteFocusLoss();
+});
+
+
+/* =======================================================================
+   LAYOUT AND RENDERING
+   ======================================================================= */
+function charWidth(fontPx) {
+  const p = $("probe");
+  p.style.fontSize = fontPx + "px";
+  p.textContent = "0123456789";
+  return p.getBoundingClientRect().width / 10;
+}
+
+/* Pick the largest font size at which the whole passage fits without
+   scrolling. Scrolling would break the moving window: the reader must be
+   able to see the shape of the surrounding text. */
+function fitLayout(words, nParas) {
+  const wrap = $("readingWrap");
+  const availW = Math.max(120, wrap.clientWidth - 24);
+  const availH = Math.max(120, wrap.clientHeight - 24);
+  for (let f = FONT_MAX; f >= FONT_MIN; f--) {
+    const cw = charWidth(f);
+    if (!cw) break;
+    let mc = Math.floor(availW / cw);
+    if (mc < MIN_CHARS) continue;
+    mc = Math.min(mc, MAX_CHARS);
+    const lines = wrapLines(words, mc);
+    const h = lines.length * f * LINE_H + (nParas - 1) * f * PARA_GAP;
+    if (h <= availH) return { fontPx: f, maxChars: mc, lines: lines };
+  }
+  const cw = charWidth(FONT_MIN) || 8;
+  const mc = Math.max(MIN_CHARS, Math.min(MAX_CHARS, Math.floor(availW / cw)));
+  return { fontPx: FONT_MIN, maxChars: mc, lines: wrapLines(words, mc) };
+}
+
+function dashes(n) { return new Array(n + 1).join("-"); }
+function spaces(n) { return new Array(n + 1).join(" "); }
+
+let wordSpans = [];
+
+function buildPage(cond) {
+  const page = $("page");
+  page.innerHTML = "";
+  page.style.fontSize = state.fontPx + "px";
+  page.style.lineHeight = LINE_H;
+  wordSpans = new Array(state.words.length);
+
+  let prevPara = null;
+  state.lines.forEach(function (ln) {
+    const para = state.words[ln[0]].para;
+    if (prevPara !== null && para !== prevPara) {
+      const gap = document.createElement("div");
+      gap.className = "ln";
+      gap.style.height = (state.fontPx * PARA_GAP) + "px";
+      page.appendChild(gap);
+    }
+    prevPara = para;
+    const div = document.createElement("div");
+    div.className = "ln";
+    ln.forEach(function (wi, k) {
+      if (k > 0) div.appendChild(document.createTextNode(" "));
+      const sp = document.createElement("span");
+      sp.textContent = (cond === "moving_window")
+          ? dashes(state.words[wi].tokenLength)
+          : spaces(state.words[wi].tokenLength);
+      wordSpans[wi] = sp;
+      div.appendChild(sp);
+    });
+    page.appendChild(div);
+  });
+
+  /* The paper began each passage with an asterisk showing where the first
+     word would appear. In the moving window the dash field already shows
+     that, so the marker is only needed in the cumulative condition. */
+  if (cond === "cumulative" && wordSpans[0]) {
+    const n = state.words[0].tokenLength;
+    wordSpans[0].textContent = "*" + spaces(Math.max(0, n - 1));
+  }
+}
+
+function paintWord(i, cond) {
+  if (cond === "stationary_window") {
+    $("single").textContent = state.words[i].token;
+    return;
+  }
+  if (cond === "moving_window" && i > 0 && wordSpans[i - 1]) {
+    wordSpans[i - 1].textContent = dashes(state.words[i - 1].tokenLength);
+  }
+  if (wordSpans[i]) wordSpans[i].textContent = state.words[i].token;
+}
+
+
+/* =======================================================================
+   PASSAGE LOOP
+   ======================================================================= */
+function currentEntry() { return state.seq[state.seqIdx]; }
+
+function showReady() {
+  const e = currentEntry();
+  const isPractice = e.passage.practice;
+  $("readyTitle").textContent = isPractice ? "Practice passage" : "Next passage";
+  $("readyMode").innerHTML = "<strong>" + COND_LABEL[e.condition] + "</strong>";
+  $("readyModeDesc").textContent = COND_DESC[e.condition];
+  $("readyProgress").textContent = isPractice
+    ? "This one is practice. Nothing about it counts."
+    : "Passage " + state.seqIdx + " of " + (state.seq.length - 1) + ".";
+  showScreen("readyScreen");
+}
+
+function startPassage() {
+  const e = currentEntry();
+  state.phase = e.passage.practice ? "practice" : "test";
+  state.words = prepare(e.passage);
+  state.wordIdx = -1;
+  state.onsetMs = null;
+  state.focusLost = false;
+  state.awaiting = false;
+
+  showScreen("taskScreen");
+  $("barLeft").textContent = COND_LABEL[e.condition];
+  $("barRight").textContent = e.passage.practice
+    ? "practice" : (state.seqIdx + " / " + (state.seq.length - 1));
+  $("tapbar").classList.toggle("show", TOUCH);
+  $("keyhint").textContent = TOUCH
+    ? "You can also press the space bar if you have a keyboard."
+    : "Press the SPACE BAR for the next word.";
+
+  /* Layout must be measured after the screen is displayed, or the
+     container has no width. */
+  const fit = fitLayout(state.words, e.passage.paras.length);
+  state.fontPx = fit.fontPx;
+  state.maxChars = fit.maxChars;
+  state.lines = fit.lines;
+  applyLineFlags(state.words, state.lines);
+
+  const single = $("single");
+  const page = $("page");
+  if (e.condition === "stationary_window") {
+    page.style.display = "none";
+    single.style.display = "block";
+    single.style.fontSize = state.fontPx + "px";
+    single.textContent = "*";
+  } else {
+    single.style.display = "none";
+    page.style.display = "block";
+    buildPage(e.condition);
+  }
+
+  state.awaiting = true;      /* the first press reveals word 0 */
+}
+
+function onKey(e) {
+  const tNow = performance.now();          /* FIRST LINE. See TIMING note 3. */
+  if (!state.awaiting) return;
+  if (e.code !== "Space" && e.key !== " " && e.key !== "Spacebar") return;
+  e.preventDefault();
+  advance(eventTime(e, tNow), "key");
+}
+function onTap(e) {
+  const tNow = performance.now();          /* FIRST LINE. See TIMING note 3. */
+  if (!state.awaiting) return;
+  e.preventDefault();
+  advance(eventTime(e, tNow), "touch");
+}
+
+document.addEventListener("keydown", onKey);
+$("tapbar").addEventListener("pointerdown", onTap);
+$("tapbar").addEventListener("click", function (e) { e.preventDefault(); });
+
+function advance(tPress, method) {
+  state.inputMethod = method;
+  const e = currentEntry();
+
+  /* Record the word we are leaving, if there was one. */
+  if (state.wordIdx >= 0 && state.onsetMs !== null) {
+    const w = state.words[state.wordIdx];
+    state.rows.push({
+      row_type: "word",
+      passage_id: e.passage.id,
+      condition: e.condition,
+      phase: state.phase,
+      word_index: state.wordIdx,
+      word: w.token,
+      word_length: w.wordLength,
+      token_length: w.tokenLength,
+      reading_time_ms: Math.round((tPress - state.onsetMs) * 100) / 100,
+      is_first_word_of_line: w.isLineFirst,
+      is_last_word_in_sentence: w.isSentEnd,
+      is_last_word_in_paragraph: w.isParaLast,
+      is_first_content_word_of_paragraph: w.isFirstContent,
+      is_novel_term: w.isNovel,
+      is_digit: w.isDigit,
+      paragraph_index: w.para,
+      focus_lost: state.focusLost ? 1 : 0,
+      input_method: method,
+      timestamp: new Date().toISOString()
+    });
+  }
+
+  state.wordIdx += 1;
+  if (state.wordIdx >= state.words.length) { endPassage(); return; }
+
+  paintWord(state.wordIdx, e.condition);
+
+  /* See TIMING note 2: two frames, then the clock starts. */
+  state.awaiting = false;
+  requestAnimationFrame(function () {
+    requestAnimationFrame(function (paintedTs) {
+      state.onsetMs = paintedTs;
+      state.awaiting = true;
+    });
+  });
+}
+
+function endPassage() {
+  state.awaiting = false;
+  state.qIdx = 0;
+  state.passageScore = 0;
+  state.qResults = [];
+  const e = currentEntry();
+  /* Shuffle the options so the correct answer is not always in position 0. */
+  state.qShuffled = e.passage.q.map(function (q) {
+    const opts = q[2].map(function (text, i) { return { text: text, correct: i === 0 }; });
+    return { type: q[0], prompt: q[1], options: shuffle(opts) };
+  });
+  showQuestion();
+}
+
+
+/* =======================================================================
+   COMPREHENSION QUESTIONS
+   ======================================================================= */
+function showQuestion() {
+  const q = state.qShuffled[state.qIdx];
+  $("qCounter").textContent = "Question " + (state.qIdx + 1) + " of " + state.qShuffled.length;
+  $("qprompt").textContent = q.prompt;
+  const box = $("qopts");
+  box.innerHTML = "";
+  q.options.forEach(function (opt) {
+    const b = document.createElement("button");
+    b.className = "qopt";
+    b.type = "button";
+    b.textContent = opt.text;
+    b.addEventListener("click", function () { answerQuestion(opt.correct ? 1 : 0); });
+    box.appendChild(b);
+  });
+  showScreen("questionScreen");
+}
+
+function answerQuestion(correct) {
+  const q = state.qShuffled[state.qIdx];
+  state.passageScore += correct;
+  state.qResults.push({ type: q.type, correct: correct });
+  state.qIdx += 1;
+  if (state.qIdx < state.qShuffled.length) { showQuestion(); return; }
+  finishPassage();
+}
+
+/* Stamp the passage's comprehension outcome onto every word row of that
+   passage, and add one row per question so question_type is meaningful.
+   See README: the file is one row per word PLUS two comprehension rows per
+   passage, because a question's type is not a property of a word. */
+function finishPassage() {
+  const e = currentEntry();
+  const topic = state.qResults.filter(function (r) { return r.type === "topic"; })[0];
+  const detail = state.qResults.filter(function (r) { return r.type === "detail"; })[0];
+
+  state.rows.forEach(function (r) {
+    if (r.passage_id === e.passage.id && r.comp_stamped !== 1) {
+      r.passage_comprehension_score = state.passageScore;
+      r.comp_topic_correct = topic ? topic.correct : "";
+      r.comp_detail_correct = detail ? detail.correct : "";
+      r.comp_stamped = 1;
+    }
+  });
+
+  state.qResults.forEach(function (r, i) {
+    state.rows.push({
+      row_type: "question",
+      passage_id: e.passage.id,
+      condition: e.condition,
+      phase: state.phase,
+      word_index: -(i + 1),
+      word: "",
+      passage_comprehension_score: state.passageScore,
+      comp_topic_correct: topic ? topic.correct : "",
+      comp_detail_correct: detail ? detail.correct : "",
+      question_type: r.type,
+      question_correct: r.correct,
+      focus_lost: 0,
+      input_method: state.inputMethod,
+      timestamp: new Date().toISOString()
+    });
+  });
+
+  state.seqIdx += 1;
+  if (state.seqIdx >= state.seq.length) { finish(); return; }
+  showReady();
+}
+
+
+/* =======================================================================
+   RESULTS
+   ======================================================================= */
+function meanRT(cond) {
+  const rs = state.rows.filter(function (r) {
+    return r.row_type === "word" && r.phase === "test" && r.condition === cond &&
+           r.reading_time_ms >= 100 && r.reading_time_ms <= 5000;
+  });
+  if (!rs.length) return { mean: null, n: 0 };
+  const s = rs.reduce(function (a, r) { return a + r.reading_time_ms; }, 0);
+  return { mean: s / rs.length, n: rs.length };
+}
+
+function finish() {
+  $("pcodeEcho").textContent = state.code;
+
+  const tb = $("condRows");
+  tb.innerHTML = "";
+  CONDITIONS.forEach(function (c) {
+    const m = meanRT(c);
+    const tr = document.createElement("tr");
+    tr.innerHTML = "<td>" + COND_LABEL[c] + "</td>" +
+      '<td class="num">' + (m.mean === null ? "&mdash;" : Math.round(m.mean) + " ms") + "</td>" +
+      '<td class="num dim">' + m.n + "</td>" +
+      '<td class="num dim">' + PAPER_MS[c] + " ms</td>";
+    tb.appendChild(tr);
+  });
+  $("condNote").innerHTML =
+    "The last column is the group mean from Table 1 of the paper (moving window 441 ms, " +
+    "stationary window 495 ms, cumulative 451 ms). Those came from 35 readers on lab hardware " +
+    "with a dedicated response button. Your absolute numbers will not match theirs, and are not " +
+    "supposed to &mdash; your keyboard or touchscreen adds its own latency to every word. " +
+    "Words outside 100&ndash;5000 ms are excluded here, as they are in the class analysis.";
+
+  const qs = state.rows.filter(function (r) { return r.row_type === "question" && r.phase === "test"; });
+  const topic = qs.filter(function (r) { return r.question_type === "topic"; });
+  const detail = qs.filter(function (r) { return r.question_type === "detail"; });
+  const pc = function (a) {
+    if (!a.length) return "&mdash;";
+    const n = a.reduce(function (s, r) { return s + r.question_correct; }, 0);
+    return n + " of " + a.length;
+  };
+  $("compSummary").innerHTML =
+    "Topic questions: <strong>" + pc(topic) + "</strong> correct. " +
+    "Detail questions: <strong>" + pc(detail) + "</strong> correct. " +
+    "The 1982 study found recall was much better for high-level topic units (.73) than for " +
+    "details (.46); with six questions of each type you cannot see that, but the class total might.";
+
+  $("csvBox").value = toCSV(state.rows);
+  showScreen("resultsScreen");
+  sendToSheet();
+}
+
+
+/* =======================================================================
+   DATA OUT
+   ======================================================================= */
+const COLUMNS = [
+  "participant_code", "passage_id", "condition", "phase", "row_type",
+  "word_index", "word", "word_length", "token_length", "reading_time_ms",
+  "is_first_word_of_line", "is_last_word_in_sentence", "is_last_word_in_paragraph",
+  "is_first_content_word_of_paragraph", "is_novel_term", "is_digit", "paragraph_index",
+  "passage_comprehension_score", "comp_topic_correct", "comp_detail_correct",
+  "question_type", "question_correct", "timestamp",
+  "focus_lost", "input_method", "latin_row", "chars_per_line", "font_px",
+  "user_agent", "screen_width", "screen_height", "window_width", "window_height",
+  "device_pixel_ratio", "est_frame_ms"
+];
+
+function csvCell(v) {
+  const s = (v === null || v === undefined) ? "" : String(v);
+  return /[",\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+}
+
+function enrich(r) {
+  const o = {};
+  COLUMNS.forEach(function (c) { o[c] = (r[c] === undefined || r[c] === null) ? "" : r[c]; });
+  o.participant_code = state.code;
+  o.latin_row = codeHash(state.code) % 3;
+  o.chars_per_line = state.maxChars;
+  o.font_px = state.fontPx;
+  o.user_agent = DEVICE.userAgent;
+  o.screen_width = DEVICE.screenW;
+  o.screen_height = DEVICE.screenH;
+  o.window_width = window.innerWidth;
+  o.window_height = window.innerHeight;
+  o.device_pixel_ratio = DEVICE.dpr;
+  o.est_frame_ms = (estFrameMs === null ? "" : estFrameMs);
+  return o;
+}
+
+function toCSV(rows) {
+  const lines = [COLUMNS.join(",")];
+  rows.forEach(function (r) {
+    const o = enrich(r);
+    lines.push(COLUMNS.map(function (c) { return csvCell(o[c]); }).join(","));
+  });
+  return lines.join("\r\n");
+}
+
+$("btnDownload").addEventListener("click", function () {
+  const csv = toCSV(state.rows);
+  try {
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url; a.download = "spr_" + state.code + ".csv";
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    setTimeout(function () { URL.revokeObjectURL(url); }, 2000);
+  } catch (err) {
+    $("copyNote").textContent = "This browser blocked the download. Copy the text box below instead.";
+  }
+});
+
+$("btnCopy").addEventListener("click", function () {
+  const csv = toCSV(state.rows);
+  const note = $("copyNote");
+  function fallback() {
+    const box = $("csvBox");
+    box.focus(); box.select();
+    try {
+      const ok = document.execCommand && document.execCommand("copy");
+      note.textContent = ok ? "Copied." : "Select the text below and copy it manually.";
+    } catch (e) { note.textContent = "Select the text below and copy it manually."; }
+  }
+  if (navigator.clipboard && navigator.clipboard.writeText && window.isSecureContext) {
+    navigator.clipboard.writeText(csv).then(function () {
+      note.textContent = "Copied to clipboard.";
+    }, fallback);
+  } else fallback();
+});
+
+function sendToSheet() {
+  const status = $("uploadStatus");
+  if (!APPS_SCRIPT_URL) {
+    status.textContent = "Local mode — nothing was uploaded. Use the buttons below to keep your data.";
+    return;
+  }
+  status.textContent = "Sending to the class dataset…";
+  const payload = JSON.stringify({
+    experiment: "self_paced_reading",
+    participant_code: state.code,
+    columns: COLUMNS,
+    trials: state.rows.map(enrich)
+  });
+  function failed() {
+    status.textContent = "Could not reach the class dataset. Your data are safe — use Download or Copy below.";
+  }
+  let settled = false;
+  const timer = setTimeout(function () { if (!settled) { settled = true; failed(); } }, 12000);
+  try {
+    fetch(APPS_SCRIPT_URL, {
+      method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: payload
+    }).then(function () {
+      if (settled) return;
+      settled = true; clearTimeout(timer);
+      status.textContent = "Sent to the class dataset. You can still download your own copy below.";
+    }).catch(function () {
+      if (settled) return;
+      fetch(APPS_SCRIPT_URL, {
+        method: "POST", mode: "no-cors",
+        headers: { "Content-Type": "text/plain;charset=utf-8" }, body: payload
+      }).then(function () {
+        if (settled) return;
+        settled = true; clearTimeout(timer);
+        status.textContent = "Sent to the class dataset (delivery not confirmed). Download your own copy below.";
+      }).catch(function () {
+        if (settled) return;
+        settled = true; clearTimeout(timer); failed();
+      });
+    });
+  } catch (err) {
+    if (!settled) { settled = true; clearTimeout(timer); failed(); }
+  }
+}
+
+
+/* =======================================================================
+   NAVIGATION
+   ======================================================================= */
+function buildSequence() {
+  const conds = assignConditions(state.code);
+  const test = PASSAGES.filter(function (p) { return !p.practice; });
+  const entries = test.map(function (p, i) { return { passage: p, condition: conds[i] }; });
+  const practice = PASSAGES.filter(function (p) { return p.practice; })[0];
+  /* Practice is always moving window, as the paradigm of interest. */
+  state.seq = [{ passage: practice, condition: "moving_window" }].concat(shuffle(entries));
+  state.seqIdx = 0;
+  state.condOf = {};
+  state.seq.forEach(function (e) { state.condOf[e.passage.id] = e.condition; });
+}
+
+$("btnBegin").addEventListener("click", function () {
+  state.code = makeCode();
+  $("pcodeText").textContent = state.code;
+  showScreen("codeScreen");
+});
+$("btnDecline").addEventListener("click", function () { showScreen("declineScreen"); });
+$("btnReconsider").addEventListener("click", function () { showScreen("consentScreen"); });
+$("btnToInstructions").addEventListener("click", function () {
+  $("respHint").innerHTML = TOUCH
+    ? "A wide <strong>NEXT WORD</strong> bar sits at the bottom of the screen. Tap it to move on. If you have a keyboard attached you can press the space bar instead."
+    : "Press the <strong>space bar</strong> to move to the next word.";
+  showScreen("instrScreen");
+});
+$("btnStartPractice").addEventListener("click", function () {
+  buildSequence();
+  showReady();
+});
+$("btnStartPassage").addEventListener("click", startPassage);
+
+/* Keep touch devices from scrolling or rubber-banding while reading. */
+document.addEventListener("touchmove", function (e) {
+  if ($("taskScreen").classList.contains("active")) e.preventDefault();
+}, { passive: false });
+</script>
+</body>
+</html>

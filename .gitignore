@@ -5,6 +5,13 @@
 # Deliberately NOT published to a public repository.
 *.pdf
 
-# Collected participant data, in case any lands in this folder.
+# Collected participant data. NEVER commit this to a public repository:
+# the rows carry user_agent strings, which are moderately identifying in a
+# class of 25. The whole directory is excluded, not just *.csv, because
+# spreadsheet exports and "copy" duplicates land here too.
+Data/
+data/
+*.xlsx
 lexdec_*.csv
-lexdec_class_combined.csv
+spr_*.csv
+*_class_combined.csv

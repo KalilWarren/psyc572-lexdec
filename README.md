@@ -1,38 +1,31 @@
-# Lexical Decision Demo — Meyer & Schvaneveldt (1971)
+# PSYC 572 / LING 505 — browser experiment demos
 
-A browser replication of the **original 1971 simultaneous-pair paradigm**: two letter strings
-appear at the same time, one above the other, and the participant makes one decision about the
-pair — **YES** if both are words, **NO** if either is not.
-
-This is *not* the modern prime→target sequential variant. Nothing here uses PsychoPy.
-
-> Meyer, D. E., & Schvaneveldt, R. W. (1971). Facilitation in recognizing pairs of words:
-> Evidence of a dependence between retrieval operations. *Journal of Experimental Psychology,
-> 90*(2), 227–234.
-
-The demo follows **Experiment I** (the yes/no lexical decision task). Experiment II in the same
-paper is the same/different variant and is not implemented here.
+Two self-contained browser replications of classic reading-and-recognition experiments, plus an
+instructor dashboard for each. Vanilla JS, no build step, no dependencies, no CDN. Every page also
+runs offline by double-clicking the file.
 
 **Live**
 
 | | |
 |---|---|
-| Run the experiment | **https://kalilwarren.github.io/psyc572-lexdec/** |
-| Instructor dashboard | **https://kalilwarren.github.io/psyc572-lexdec/analysis.html** |
+| **1. Lexical decision** (Meyer & Schvaneveldt, 1971) | https://kalilwarren.github.io/psyc572-lexdec/ |
+| &nbsp;&nbsp;&nbsp;&nbsp;instructor dashboard | https://kalilwarren.github.io/psyc572-lexdec/analysis.html |
+| **2. Self-paced reading** (Just, Carpenter & Woolley, 1982) | https://kalilwarren.github.io/psyc572-lexdec/spr/ |
+| &nbsp;&nbsp;&nbsp;&nbsp;instructor dashboard | https://kalilwarren.github.io/psyc572-lexdec/spr/analysis.html |
 
 **Files**
 
 | File | What it is |
 |---|---|
-| `index.html` | The entire experiment. Vanilla JS, no build step, no dependencies, no CDN. |
-| `analysis.html` | Instructor dashboard. Drop the CSVs in, project the result. Same constraints: self-contained, offline. |
-| `apps_script.gs` | Optional Google Sheets collector, with deployment instructions in its header. |
-| `verify_design.js` | Checks the stimulus list satisfies the design. `node verify_design.js` |
+| `index.html` | Experiment 1: lexical decision. ~4 minutes. |
+| `analysis.html` | Experiment 1 dashboard. |
+| `spr/index.html` | Experiment 2: moving-window self-paced reading. ~12 minutes. |
+| `spr/analysis.html` | Experiment 2 dashboard. |
+| `apps_script.gs` | Optional Google Sheets collector. Both experiments POST to the same endpoint. |
+| `verify_design.js` | Checks experiment 1's stimulus list satisfies its design. `node verify_design.js` |
 | `README.md` | This file. |
 
-Open `index.html` by double-clicking it and the whole thing runs offline from `file://`.
-Runs ~4 minutes: 8 practice trials with feedback, then 32 test trials without.
-`analysis.html` is the projector view for immediately afterwards; it works offline too.
+Sections 1–6 describe **experiment 1**. Section 7 describes **experiment 2**. Section 8 covers privacy, which applies to both.
 
 ---
 
@@ -306,7 +299,149 @@ Points worth making at the projector:
   but the individual lines go both ways, that is what a small within-subject effect buried in
   individual noise actually looks like.
 
-## 7. Privacy
+## 7. Experiment 2 — self-paced reading (Just, Carpenter & Woolley, 1982)
+
+> Just, M. A., Carpenter, P. A., & Woolley, J. D. (1982). Paradigms and processes in reading
+> comprehension. *Journal of Experimental Psychology: General, 111*(2), 228–238.
+
+Readers press a button to reveal a passage one word at a time. The interval between presses is
+the reading time for the word that was on screen. Three presentation conditions, quoted from the
+paper's own method section:
+
+| Condition | What the reader sees |
+|---|---|
+| **Moving window** | The whole passage is on screen as a field of dashes. Each word replaces its dashes; the previous word reverts to dashes. Only one word is legible, but word lengths, line breaks and interword spacing stay visible in peripheral vision. Dashes replace punctuation too. |
+| **Stationary window** | Each word appears alone in the centre of the screen, overwriting the last. No positional information at all. |
+| **Cumulative** | Words appear in their natural position and stay, so the passage builds up until it is fully displayed. |
+
+The moving-window mask only works if every glyph is the same width, so the reading display is
+monospace. That is faithful rather than merely convenient: the original ran on an **80 × 22
+double-spaced character terminal**. The layout picks the largest font size at which the passage
+fits without scrolling, and records `chars_per_line` and `font_px` so you can see what each
+reader actually saw.
+
+### Design, and one deliberate deviation
+
+**The original was between subjects: 13 readers in the cumulative condition, 10 in moving window,
+12 in stationary window**, each reading 3 practice and 15 test passages. **This demo assigns all
+three conditions *within* subject**, two test passages each, and that is a deliberate change. With
+a class of roughly 14 people, splitting them three ways would leave four or five readers per
+condition and no chance of seeing anything. Within-subject assignment lets every reader contribute
+to every condition.
+
+The price is real and worth putting to the class: a reader who has just done two passages in the
+cumulative condition may carry a strategy into the moving-window ones, which cannot happen in a
+between-subjects design. Condition is now confounded with practice and with whatever the reader
+learned about the task.
+
+Passage-to-condition assignment is counterbalanced by a **Latin square** keyed to the participant
+code, so the confound is at least not aligned with any particular passage:
+
+```
+  row 0   P1 P2 P3 P4 P5 P6  ->  MW SW CU MW SW CU
+  row 1                      ->  SW CU MW SW CU MW
+  row 2                      ->  CU MW SW CU MW SW
+```
+
+The row is `hash(participant_code) mod 3`, recorded in the data as `latin_row`, so the assignment
+is re-derivable from the code alone at analysis time. Across the three rows every passage appears
+exactly once in every condition, and every reader gets exactly two passages per condition. Passage
+order is randomised independently. One practice passage, always moving window, precedes the six
+test passages and is dropped by the dashboard.
+
+### The passages
+
+**All seven passages are original, written for this demo.** None is taken or adapted from Just,
+Carpenter & Woolley (1982), from Just & Carpenter (1980), or from any other published source. They
+match the paper's description of its materials — roughly 130 words of expository science — and
+nothing else about them. Word counts here are 130–137.
+
+Each passage has two or three paragraphs and **exactly one genuinely unfamiliar technical term**:
+*thixotropy, polynya, guttation, auxetic, libration, trophallaxis, seiche*. That is the
+`is_novel_term` flag, and it is the single most important thing in the design. The paper's novel-word
+effect was **1369 ms** in the moving-window condition — by a long way its largest and most robust
+result, and the one most likely to survive a class-sized sample. The terms are listed in a `novel:`
+field on each passage at the top of `spr/index.html`, where you can see and edit them.
+
+Positional flags (`is_first_word_of_line`, `is_last_word_in_sentence`, `is_last_word_in_paragraph`,
+`is_first_content_word_of_paragraph`, `is_digit`) are computed from the passage text at run time,
+so they cannot drift out of step with what was displayed. "Content word" means "not on a hard-coded
+function-word list", which is a blunt instrument and worth saying so.
+
+Two comprehension questions follow each passage, one **topic** and one **detail**, three options
+each, options shuffled so position carries no information. The paper reports recall was much better
+for units high in the text grammar (**.73** for topics) than for details (**.46**), and the two
+types are recorded separately so the class total can be split. They also stop readers from simply
+mashing the button.
+
+### Data format — one row per word
+
+The output is much longer than experiment 1's: roughly **950 rows per reader**. That is
+intentional; it is the raw input for the data-wrangling session later in the semester.
+
+One row per word, **plus two comprehension rows per passage**. A question's type is a property of a
+question, not of a word, so `question_type` would be blank on every word row if the file were
+strictly word-only. `row_type` distinguishes them (`word` / `question`), and the comprehension
+outcome is also denormalised onto every word row as `passage_comprehension_score`,
+`comp_topic_correct` and `comp_detail_correct` so the split is computable either way.
+
+### There is no frequency column, on purpose
+
+**Log word frequency was one of the paper's strongest predictors: reading time fell by about
+15 msec per base-10 log unit in the moving-window condition**, an effect of the same order as word
+length. It is not in this dataset and it is not in the regression.
+
+Getting it requires looking every word up in a corpus database such as **SUBTLEX**, which is a later
+session in this course. Rather than fill the column with plausible-looking guesses, it is left out
+entirely. The dashboard says so on screen, and says what follows from it: because frequency is
+omitted and correlates with the predictors that remain, **every coefficient in the model is
+biased** — word length in particular absorbs part of the frequency effect, since long words tend to
+be rare words.
+
+### The dashboard
+
+`spr/analysis.html`. Same intake as experiment 1: individual CSVs, a combined Sheet export, a
+dragged folder, or pasted text; duplicates detected; drops anywhere on the page. It refuses a
+lexical decision CSV rather than silently mis-analysing it.
+
+| Panel | What it shows |
+|---|---|
+| **Exclusions** | Rows in → comprehension rows → practice passage → reading times outside 100–5000 ms → burst-flagged words → words remaining, each with a percentage. |
+| **Condition means** | Your class against the paper's Table 1 (moving window 441 ms, stationary 495, cumulative 451; eye-tracking gaze duration 239). |
+| **Word length** | Binned means with a fitted line. **Two slopes are drawn**: length alone, and length with the other predictors controlled. The gap between them is the point. |
+| **Where readers pause** | Sentence-final and paragraph-final words, and novel terms against length-matched ordinary content words, each against the paper's 403 / 719 / 1369 ms. |
+| **Comprehension** | Topic vs detail accuracy, against .73 / .46, with chance (33%) stated. |
+| **Regression** | An OLS model of reading time on the five available predictors, per condition, in the shape of the paper's Table 2. |
+
+**Bursting.** The paper reports that some cumulative-condition readers "repeatedly pressed the
+response button in a burst of presses to obtain a group of words, which they then read", so the
+interval no longer measures the word it followed. The dashboard flags runs of **three or more
+consecutive presses under 150 ms**, reports how many and who, and leaves them in by default. A
+checkbox drops them so you can show the class how much the condition means move. Detection runs on
+the raw sequence *before* any other exclusion, or dropping outliers would silently break up the
+runs being looked for.
+
+**On the regression.** It is fitted per condition by normal equations in the file. Watch the
+*first word of a line* row: in the stationary-window condition there are no lines, so that
+predictor is constant and the fit is reported as singular rather than quietly estimated. The paper
+makes exactly the same observation about its own stationary column. And these are word-level fits,
+so *n* is words, not readers — words from one person are not independent, the *t* statistics are
+anticonservative, and the honest version is a mixed-effects model with random intercepts by
+participant and by item.
+
+### What is wrong with this one
+
+1. **Within-subject conditions**, as above — the deliberate deviation, and the first thing to ask about.
+2. **No frequency predictor**, as above.
+3. **Seven passages, not eighteen.** Item variance is badly under-sampled; a single odd passage moves a condition mean.
+4. **Multiple choice, not free recall.** The paper tape-recorded oral recall and scored text units. Three-option multiple choice with a 33% floor is a much coarser instrument, and the .73/.46 levels are not comparable — only the direction is.
+5. **Uncontrolled hardware and environment**, exactly as in experiment 1, but worse: every word carries the device's input latency, and there are ~950 words per reader rather than 32 trials.
+6. **`word_length` counts letters and digits only**, while the reader saw the token *with* its punctuation masked. `token_length` records what was actually displayed; the two differ on about 10% of words.
+7. **Digits are nearly absent.** Four digit tokens across all seven passages, so `is_digit` is in the data but far too sparse to estimate anything.
+
+---
+
+## 8. Privacy
 
 No names, no email, no login, no cookies, no analytics, no third-party requests. Each
 participant gets a random 6-character code generated in their own browser. Recorded data are the
@@ -318,8 +453,11 @@ not"**, and says participation is voluntary and stoppable at any time.
 setting, delete `"user_agent"` from the `COLUMNS` array in `index.html` — nothing else depends
 on it.
 
-`analysis.html` reads the files you drop into it entirely inside your browser. It has no
-network code of any kind: nothing is uploaded, and it works with the Wi-Fi off.
+Both dashboards read the files you drop into them entirely inside your browser. They contain no
+network code of any kind: nothing is uploaded, and they work with the Wi-Fi off.
+
+Experiment 2 records the same device fields, plus `chars_per_line` and `font_px` describing the
+layout each reader saw.
 
 This is a teaching demonstration, not research, and is not IRB-reviewed. If you intend to
 analyse or publish anything from it, that changes and you need approval first.

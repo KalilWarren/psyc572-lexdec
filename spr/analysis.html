@@ -1,0 +1,1261 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Self-Paced Reading — Class Results</title>
+<style>
+  :root{
+    --bg:#0e0e12; --fg:#f4f4f7; --dim:#a6a6b2; --faint:#6f6f7d;
+    --panel:#1a1a21; --line:#33333f;
+    --accent:#7cc6ff;
+    --mw:#5fe3a1; --sw:#ffb454; --cu:#c79bff; --ref:#7a7a8a;
+    --bad:#ff8f8f;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;}
+  body{
+    background:var(--bg);color:var(--fg);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    font-size:20px;line-height:1.5;
+  }
+  .wrap{max-width:1180px;margin:0 auto;padding:28px 24px 80px;}
+  h1{font-size:2.1rem;margin:0 0 .1em;letter-spacing:-.01em;}
+  h2{font-size:1.5rem;margin:1.9em 0 .5em;padding-bottom:.25em;border-bottom:2px solid var(--line);}
+  h3{font-size:1.05rem;margin:1.4em 0 .4em;color:var(--dim);}
+  .sub{color:var(--dim);margin:0 0 1.6em;font-size:1.05rem;}
+  .dim{color:var(--dim);} .faint{color:var(--faint);}
+  .small{font-size:.82rem;} .mid{font-size:.92rem;}
+  code{background:#26262f;padding:2px 7px;border-radius:5px;font-size:.85em;}
+  button{
+    font:inherit;font-weight:650;cursor:pointer;border-radius:10px;
+    border:1px solid var(--line);padding:12px 20px;margin:0 10px 10px 0;
+    background:#26262f;color:var(--fg);
+  }
+  button.primary{background:var(--accent);color:#0b1620;border-color:var(--accent);}
+  button:hover{filter:brightness(1.15);}
+  button:disabled{opacity:.4;cursor:default;filter:none;}
+  #drop{border:3px dashed var(--line);border-radius:16px;padding:44px 28px;
+        text-align:center;transition:.15s;background:#141419;}
+  #drop.over{border-color:var(--accent);background:#17222b;}
+  #drop h3{margin:0 0 .35em;font-size:1.45rem;color:var(--fg);}
+  #counter{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap;margin:22px 0 0;
+    padding:18px 22px;background:var(--panel);border:1px solid var(--line);border-radius:12px;}
+  #pCount{font-size:3.2rem;font-weight:800;line-height:1;color:var(--accent);
+          font-variant-numeric:tabular-nums;}
+  #fileList{margin:16px 0 0;padding:0;list-style:none;font-size:.86rem;}
+  #fileList li{padding:7px 0;border-bottom:1px solid var(--line);
+    display:flex;gap:12px;align-items:baseline;flex-wrap:wrap;}
+  .tag{font-size:.7rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;
+    padding:3px 8px;border-radius:5px;background:#2b2b36;color:var(--dim);white-space:nowrap;}
+  .tag.combined{background:#1e3550;color:#9dd0ff;}
+  .tag.single{background:#1f3b2c;color:#a8f0c8;}
+  .tag.err{background:#3b2020;color:#ffb3b3;}
+  .fname{font-family:ui-monospace,Menlo,Consolas,monospace;}
+  textarea{width:100%;height:130px;background:#0a0a0e;color:var(--dim);border:1px solid var(--line);
+    border-radius:8px;padding:10px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;}
+  details{margin:14px 0;} summary{cursor:pointer;color:var(--dim);font-size:.9rem;}
+  table{border-collapse:collapse;width:100%;}
+  th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);}
+  th{color:var(--dim);font-size:.78rem;text-transform:uppercase;letter-spacing:.05em;font-weight:700;}
+  td.num,th.num{text-align:right;font-variant-numeric:tabular-nums;
+       font-family:ui-monospace,Menlo,Consolas,monospace;}
+  tr.drop td{color:var(--bad);}
+  tr.total td{font-weight:800;font-size:1.05em;border-top:2px solid var(--line);}
+  .pct{color:var(--faint);font-size:.8em;}
+  .caveat{background:#241f14;border:1px solid #4a3d21;border-left:6px solid #c9922e;
+    border-radius:12px;padding:20px 26px;margin:22px 0;font-size:1rem;line-height:1.55;}
+  .caveat strong{color:#f0c471;}
+  .note{background:#141c24;border:1px solid #263443;border-left:6px solid var(--accent);
+    border-radius:12px;padding:16px 22px;margin:16px 0;font-size:.95rem;}
+  svg{width:100%;height:auto;display:block;}
+  .chartbox{background:var(--panel);border:1px solid var(--line);border-radius:14px;
+            padding:18px 20px;margin:14px 0;}
+  .hide{display:none;}
+  .legend{display:flex;gap:24px;flex-wrap:wrap;margin:10px 0 0;font-size:.9rem;}
+  .legend span{display:flex;align-items:center;gap:9px;}
+  .sw{width:22px;height:14px;border-radius:3px;display:inline-block;}
+  label.chk{display:inline-flex;align-items:center;gap:10px;font-size:.9rem;color:var(--dim);
+            cursor:pointer;margin:6px 0 0;}
+  input[type=checkbox]{width:20px;height:20px;}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <h1>Self-Paced Reading — Class Results</h1>
+  <p class="sub">Just, Carpenter &amp; Woolley (1982) &mdash; aggregate across the class</p>
+
+  <div id="drop">
+    <h3>Drop CSV files here</h3>
+    <p class="dim" style="margin:0 0 18px">
+      One combined export from the Google Sheet, or every student&rsquo;s individual download at
+      once. Or a folder. Mixing them is fine &mdash; duplicates are detected.
+    </p>
+    <button id="pickBtn" class="primary">Choose files&hellip;</button>
+    <input id="picker" type="file" accept=".csv,text/csv,text/plain" multiple class="hide">
+  </div>
+
+  <div id="counter">
+    <span id="pCount">0</span>
+    <span>
+      <strong id="pWord">participants loaded</strong><br>
+      <span class="dim mid" id="rowCount">no data yet</span>
+    </span>
+    <span style="margin-left:auto">
+      <button id="clearBtn" disabled>Clear all</button>
+      <button id="exportBtn" disabled>Export combined dataset</button>
+    </span>
+  </div>
+  <ul id="fileList"></ul>
+
+  <details id="pasteWrap">
+    <summary>No drag-and-drop? Paste CSV text here instead</summary>
+    <textarea id="pasteBox" spellcheck="false"
+      placeholder="Paste the full contents of a CSV file, including its header row."></textarea>
+    <button id="pasteBtn">Load pasted text</button>
+  </details>
+
+  <div id="results" class="hide">
+
+    <h2>What the analysis threw away</h2>
+    <p class="dim mid" style="margin-top:-.3em">
+      Every row below is a decision someone made. Analyses are mostly made of these.
+    </p>
+    <table id="funnel"></table>
+    <p id="funnelNotes" class="small faint" style="margin-top:12px"></p>
+    <label class="chk"><input type="checkbox" id="dropBursts">
+      Also exclude burst-flagged words from every analysis below</label>
+
+    <h2>Reading time by presentation condition</h2>
+    <div class="chartbox"><div id="condChart"></div></div>
+    <div class="legend">
+      <span><i class="sw" style="background:var(--mw)"></i> moving window</span>
+      <span><i class="sw" style="background:var(--sw)"></i> stationary window</span>
+      <span><i class="sw" style="background:var(--cu)"></i> cumulative</span>
+      <span><i class="sw" style="background:var(--ref);opacity:.65"></i> 1982 paper</span>
+    </div>
+    <p class="small faint" id="condNote"></p>
+
+    <h2>Reading time by word length</h2>
+    <div class="chartbox"><div id="lenChart"></div></div>
+    <p class="small faint" id="lenNote"></p>
+
+    <h2>Where readers pause</h2>
+    <p class="dim mid" style="margin-top:-.3em">
+      Sentence and paragraph boundaries, and the one unfamiliar technical term in each passage.
+    </p>
+    <div class="chartbox"><div id="pauseChart"></div></div>
+    <p class="small faint" id="pauseNote"></p>
+
+    <h2>Comprehension</h2>
+    <div class="chartbox"><div id="compChart"></div></div>
+    <p class="small faint" id="compNote"></p>
+
+    <h2>Regression model</h2>
+    <div class="note" id="regIntro"></div>
+    <table id="regTable"></table>
+    <p class="small faint" id="regNote"></p>
+
+    <div class="caveat" id="caveat"></div>
+
+    <h2>Per-participant means</h2>
+    <details open><summary>Show the numbers behind the charts</summary>
+      <table id="ppTable"></table>
+    </details>
+  </div>
+</div>
+
+<script>
+"use strict";
+
+/* =======================================================================
+   ANALYSIS PARAMETERS
+   All three cut-offs are conventions, not facts. They live here together so
+   they can be changed in front of the class and the page recomputed. Doing
+   that live is a good way to show how much an "objective" result depends on
+   choices that usually go unreported.
+   ======================================================================= */
+const RT_MIN_MS   = 100;   /* below this, no word was read                  */
+const RT_MAX_MS   = 5000;  /* above this, the reader had stopped reading    */
+const BURST_MS    = 150;   /* a press faster than this is not a reading time */
+const BURST_RUN   = 3;     /* this many in a row is a burst                  */
+
+const CONDS = ["moving_window", "stationary_window", "cumulative"];
+const CLABEL = { moving_window: "Moving window", stationary_window: "Stationary window",
+                 cumulative: "Cumulative" };
+const CCOLOR = { moving_window: "#5fe3a1", stationary_window: "#ffb454", cumulative: "#c79bff" };
+
+/* -----------------------------------------------------------------------
+   PUBLISHED VALUES, for comparison only. Every number here is quoted from
+   Just, Carpenter & Woolley (1982); none of them is computed from your
+   class data. Table 1 for the means, Table 2 and the surrounding text for
+   the regression weights.
+   ----------------------------------------------------------------------- */
+const PAPER_MEAN = { moving_window: 441, stationary_window: 495, cumulative: 451 };
+const PAPER_GAZE_MEAN = 239;          /* eye-tracking gaze duration          */
+const PAPER_MW = {                    /* moving-window regression weights    */
+  word_length: 15,                    /* msec per character                  */
+  is_first_word_of_line: 53,
+  is_novel_term: 1369,
+  is_last_word_in_sentence: 403,
+  is_last_word_in_paragraph: 719
+};
+const PAPER_GAZE_LEN = 32;            /* msec per character in the gaze data */
+const PAPER_MW_R2 = 0.56;
+const PAPER_RECALL = { topic: 0.73, detail: 0.46 };
+const PAPER_N = { moving_window: 10, stationary_window: 12, cumulative: 13 };
+
+/* Same blunt function-word list the experiment uses, needed here to pick
+   "ordinary content words" to compare the novel terms against. */
+const FUNCTION_WORDS = ("a an the and but or nor for yet so in on at by to of off up out as is are " +
+  "was were be been being am do does did have has had having it its they them their there here he " +
+  "she his her we us our you your i me my this that these those then than when where while if " +
+  "because from with without into onto over under about after before during through between among " +
+  "not no all any some most more much many few each every both either neither very just only also " +
+  "even still again once will would can could may might must shall should what which who whom " +
+  "whose how why").split(/\s+/).reduce(function (m, w) { m[w] = 1; return m; }, {});
+
+
+/* =======================================================================
+   LINEAR ALGEBRA AND OLS
+   Implemented here rather than pulled from a library so the class can read
+   it. beta = (X'X)^-1 X'y, solved by Gauss-Jordan elimination with partial
+   pivoting on the augmented normal-equation matrix.
+   ======================================================================= */
+
+/* Invert a square matrix by Gauss-Jordan with partial pivoting.
+   Returns null if the matrix is singular, which happens whenever a
+   predictor is constant in the subset being analysed -- for example
+   is_first_word_of_line in the stationary-window condition, where the text
+   is never segmented into lines. That is a real property of the design, not
+   a bug, so it is reported rather than papered over. */
+function invert(A) {
+  const n = A.length;
+  const M = A.map(function (row, i) {
+    return row.slice().concat(row.map(function (_, j) { return i === j ? 1 : 0; }));
+  });
+  for (let c = 0; c < n; c++) {
+    let piv = c;
+    for (let r = c + 1; r < n; r++) if (Math.abs(M[r][c]) > Math.abs(M[piv][c])) piv = r;
+    if (Math.abs(M[piv][c]) < 1e-10) return null;
+    const t = M[c]; M[c] = M[piv]; M[piv] = t;
+    const d = M[c][c];
+    for (let j = 0; j < 2 * n; j++) M[c][j] /= d;
+    for (let r = 0; r < n; r++) {
+      if (r === c) continue;
+      const f = M[r][c];
+      if (f === 0) continue;
+      for (let j = 0; j < 2 * n; j++) M[r][j] -= f * M[c][j];
+    }
+  }
+  return M.map(function (row) { return row.slice(n); });
+}
+
+/* Ordinary least squares. X is an array of predictor rows WITHOUT the
+   intercept; a column of ones is prepended here. */
+function ols(X, y) {
+  const n = y.length;
+  if (!n) return null;
+  const k = X[0].length + 1;
+  if (n <= k) return null;
+
+  const D = X.map(function (r) { return [1].concat(r); });
+
+  const XtX = [], Xty = [];
+  for (let a = 0; a < k; a++) {
+    XtX.push(new Array(k).fill(0));
+    Xty.push(0);
+  }
+  for (let i = 0; i < n; i++) {
+    const row = D[i];
+    for (let a = 0; a < k; a++) {
+      Xty[a] += row[a] * y[i];
+      for (let b = a; b < k; b++) XtX[a][b] += row[a] * row[b];
+    }
+  }
+  for (let a = 0; a < k; a++) for (let b = 0; b < a; b++) XtX[a][b] = XtX[b][a];
+
+  const inv = invert(XtX);
+  if (!inv) return null;
+
+  const beta = new Array(k).fill(0);
+  for (let a = 0; a < k; a++) for (let b = 0; b < k; b++) beta[a] += inv[a][b] * Xty[b];
+
+  const ybar = y.reduce(function (s, v) { return s + v; }, 0) / n;
+  let ssRes = 0, ssTot = 0;
+  for (let i = 0; i < n; i++) {
+    let fit = 0;
+    for (let a = 0; a < k; a++) fit += beta[a] * D[i][a];
+    ssRes += (y[i] - fit) * (y[i] - fit);
+    ssTot += (y[i] - ybar) * (y[i] - ybar);
+  }
+  const df = n - k;
+  const sigma2 = ssRes / df;
+  const se = [], t = [];
+  for (let a = 0; a < k; a++) {
+    const v = sigma2 * inv[a][a];
+    se.push(v > 0 ? Math.sqrt(v) : NaN);
+    t.push(v > 0 ? beta[a] / Math.sqrt(v) : NaN);
+  }
+  return {
+    beta: beta, se: se, t: t, n: n, k: k, df: df,
+    r2: ssTot > 0 ? 1 - ssRes / ssTot : NaN,
+    adjR2: ssTot > 0 ? 1 - (ssRes / df) / (ssTot / (n - 1)) : NaN
+  };
+}
+
+function mean(a) { return a.length ? a.reduce(function (s, v) { return s + v; }, 0) / a.length : NaN; }
+function sd(a) {
+  if (a.length < 2) return NaN;
+  const m = mean(a);
+  return Math.sqrt(a.reduce(function (s, v) { return s + (v - m) * (v - m); }, 0) / (a.length - 1));
+}
+function sem(a) { return sd(a) / Math.sqrt(a.length); }
+
+
+/* =======================================================================
+   CSV
+   ======================================================================= */
+function parseCSV(text) {
+  if (text.charCodeAt(0) === 0xFEFF) text = text.slice(1);
+  const rows = [];
+  let row = [], cur = "", q = false, i = 0;
+  while (i < text.length) {
+    const c = text[i];
+    if (q) {
+      if (c === '"') { if (text[i + 1] === '"') { cur += '"'; i += 2; } else { q = false; i++; } }
+      else { cur += c; i++; }
+    } else if (c === '"') { q = true; i++; }
+    else if (c === ",") { row.push(cur); cur = ""; i++; }
+    else if (c === "\r") { if (text[i + 1] === "\n") i++; row.push(cur); cur = ""; rows.push(row); row = []; i++; }
+    else if (c === "\n") { row.push(cur); cur = ""; rows.push(row); row = []; i++; }
+    else { cur += c; i++; }
+  }
+  if (cur !== "" || row.length) { row.push(cur); rows.push(row); }
+  return rows.filter(function (r) { return !(r.length === 1 && r[0].trim() === ""); });
+}
+function csvCell(v) {
+  const s = (v === null || v === undefined) ? "" : String(v);
+  return /[",\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+}
+
+const CANONICAL = [
+  "source_file", "server_received", "participant_code", "passage_id", "condition", "phase",
+  "row_type", "word_index", "word", "word_length", "token_length", "reading_time_ms",
+  "is_first_word_of_line", "is_last_word_in_sentence", "is_last_word_in_paragraph",
+  "is_first_content_word_of_paragraph", "is_novel_term", "is_digit", "paragraph_index",
+  "passage_comprehension_score", "comp_topic_correct", "comp_detail_correct",
+  "question_type", "question_correct", "timestamp", "focus_lost", "input_method",
+  "latin_row", "chars_per_line", "font_px", "user_agent", "screen_width", "screen_height",
+  "window_width", "window_height", "device_pixel_ratio", "est_frame_ms"
+];
+
+const state = { rows: [], files: [], seen: Object.create(null), dupes: 0, extraCols: [] };
+
+function ingest(name, text) {
+  const table = parseCSV(text);
+  if (!table.length) { state.files.push({ name: name, kind: "err", message: "empty file" }); return; }
+  let hIdx = -1;
+  for (let i = 0; i < Math.min(5, table.length); i++) {
+    if (table[i].some(function (c) { return c.trim().toLowerCase() === "participant_code"; })) { hIdx = i; break; }
+  }
+  if (hIdx < 0) {
+    state.files.push({ name: name, kind: "err",
+      message: "no participant_code column - is this a self-paced reading CSV?" });
+    return;
+  }
+  const header = table[hIdx].map(function (c) { return c.trim(); });
+  if (header.indexOf("reading_time_ms") < 0) {
+    state.files.push({ name: name, kind: "err",
+      message: "no reading_time_ms column - this looks like lexical decision data, not reading data" });
+    return;
+  }
+  header.forEach(function (h) {
+    if (h && CANONICAL.indexOf(h) < 0 && state.extraCols.indexOf(h) < 0) state.extraCols.push(h);
+  });
+
+  const codes = Object.create(null);
+  let added = 0, dupes = 0;
+  for (let r = hIdx + 1; r < table.length; r++) {
+    const cells = table[r];
+    if (cells.every(function (c) { return c.trim() === ""; })) continue;
+    const o = {};
+    for (let c = 0; c < header.length; c++) if (header[c]) o[header[c]] = (cells[c] === undefined ? "" : cells[c]);
+    if (!String(o.participant_code || "").trim()) continue;
+    const key = [o.participant_code, o.passage_id, o.row_type, o.word_index,
+                 o.reading_time_ms, o.timestamp].join("");
+    if (state.seen[key]) { dupes++; state.dupes++; continue; }
+    state.seen[key] = true;
+    o.source_file = name;
+    state.rows.push(o);
+    codes[String(o.participant_code).trim()] = true;
+    added++;
+  }
+  const n = Object.keys(codes).length;
+  state.files.push({ name: name, kind: n > 1 ? "combined" : "single", participants: n,
+    codes: Object.keys(codes), rows: added, dupes: dupes,
+    sheet: header.indexOf("server_received") >= 0 });
+}
+
+
+/* =======================================================================
+   ANALYSIS
+   ======================================================================= */
+function num(v) {
+  const s = String(v === undefined || v === null ? "" : v).trim();
+  if (s === "") return NaN;
+  return Number(s);
+}
+function flag(v) { const n = num(v); return n === 1 ? 1 : 0; }
+
+function analyse(dropBursts) {
+  const counts = { loaded: state.rows.length, questionRows: 0, unusable: 0,
+                   practice: 0, outOfRange: 0, burst: 0, kept: 0 };
+
+  /* Split word rows from comprehension rows. */
+  const wordRows = [], qRows = [];
+  state.rows.forEach(function (r) {
+    const rt = String(r.row_type || "").trim().toLowerCase();
+    if (rt === "question") { qRows.push(r); counts.questionRows++; return; }
+    wordRows.push(r);
+  });
+
+  /* Burst detection runs on the RAW per-passage sequence, before any
+     exclusion, because a burst is defined by consecutive presses. Doing it
+     after dropping outliers would silently break up the very runs we are
+     looking for. */
+  const byPassage = {};
+  wordRows.forEach(function (r) {
+    const k = r.participant_code + "" + r.passage_id;
+    (byPassage[k] = byPassage[k] || []).push(r);
+  });
+  Object.keys(byPassage).forEach(function (k) {
+    const seq = byPassage[k].slice().sort(function (a, b) {
+      return num(a.word_index) - num(b.word_index);
+    });
+    let run = [];
+    const flush = function () {
+      if (run.length >= BURST_RUN) run.forEach(function (x) { x.__burst = 1; });
+      run = [];
+    };
+    seq.forEach(function (r) {
+      const rt = num(r.reading_time_ms);
+      if (isFinite(rt) && rt < BURST_MS) run.push(r); else flush();
+    });
+    flush();
+  });
+
+  const kept = [];
+  wordRows.forEach(function (r) {
+    const code = String(r.participant_code || "").trim();
+    const cond = String(r.condition || "").trim().toLowerCase();
+    const phase = String(r.phase || "").trim().toLowerCase();
+    const rt = num(r.reading_time_ms);
+    if (!code || !cond || !phase || !isFinite(rt)) { counts.unusable++; return; }
+    if (phase !== "test") { counts.practice++; return; }
+    if (rt < RT_MIN_MS || rt > RT_MAX_MS) { counts.outOfRange++; return; }
+    if (r.__burst) {
+      counts.burst++;
+      if (dropBursts) return;
+    }
+    counts.kept++;
+    kept.push({
+      code: code, cond: cond, passage: r.passage_id, rt: rt,
+      word: String(r.word || ""),
+      len: num(r.word_length),
+      line: flag(r.is_first_word_of_line),
+      sent: flag(r.is_last_word_in_sentence),
+      para: flag(r.is_last_word_in_paragraph),
+      novel: flag(r.is_novel_term),
+      digit: flag(r.is_digit),
+      burst: r.__burst ? 1 : 0
+    });
+  });
+
+  const codes = {};
+  state.rows.forEach(function (r) {
+    const c = String(r.participant_code || "").trim();
+    if (c) codes[c] = 1;
+  });
+
+  return { counts: counts, words: kept, qRows: qRows, codes: Object.keys(codes) };
+}
+
+/* Per-participant, then across participants: the correct order for a
+   within-subject design. Pooling raw words would treat 900 observations
+   from one person as 900 independent data points. */
+function byCondition(words) {
+  const out = {};
+  CONDS.forEach(function (c) {
+    const rows = words.filter(function (w) { return w.cond === c; });
+    const perP = {};
+    rows.forEach(function (w) { (perP[w.code] = perP[w.code] || []).push(w.rt); });
+    const pm = Object.keys(perP).map(function (k) { return mean(perP[k]); });
+    out[c] = { perParticipant: pm, mean: mean(pm), sem: sem(pm), sd: sd(pm),
+               nWords: rows.length, nP: pm.length };
+  });
+  return out;
+}
+
+/* Contrast helper: mean RT for words with flag=1 vs flag=0, computed within
+   participant and then averaged, with the paired difference. */
+function contrast(words, key) {
+  const perP = {};
+  words.forEach(function (w) {
+    const p = (perP[w.code] = perP[w.code] || { on: [], off: [] });
+    (w[key] ? p.on : p.off).push(w.rt);
+  });
+  const diffs = [], onM = [], offM = [];
+  Object.keys(perP).forEach(function (k) {
+    const p = perP[k];
+    if (!p.on.length || !p.off.length) return;
+    const a = mean(p.on), b = mean(p.off);
+    onM.push(a); offM.push(b); diffs.push(a - b);
+  });
+  return { on: mean(onM), off: mean(offM), diff: mean(diffs),
+           semDiff: sem(diffs), n: diffs.length,
+           nOn: words.filter(function (w) { return w[key]; }).length };
+}
+
+/* Novel technical terms against ORDINARY CONTENT WORDS MATCHED ON LENGTH.
+   Matching matters: the novel terms here are long (7-12 letters), and long
+   words are read more slowly whatever they mean. Comparing them to all
+   words would confound novelty with length. */
+function novelContrast(words) {
+  const novels = words.filter(function (w) { return w.novel; });
+  if (!novels.length) return null;
+  const lens = {};
+  novels.forEach(function (w) { lens[w.len] = 1; });
+  const wanted = {};
+  Object.keys(lens).forEach(function (L) {
+    const n = Number(L);
+    [n - 1, n, n + 1].forEach(function (x) { wanted[x] = 1; });
+  });
+  const matched = words.filter(function (w) {
+    return !w.novel && wanted[w.len] &&
+           !FUNCTION_WORDS[w.word.replace(/[^A-Za-z0-9]/g, "").toLowerCase()];
+  });
+  const perP = {};
+  novels.forEach(function (w) { (perP[w.code] = perP[w.code] || { on: [], off: [] }).on.push(w.rt); });
+  matched.forEach(function (w) { (perP[w.code] = perP[w.code] || { on: [], off: [] }).off.push(w.rt); });
+  const diffs = [], onM = [], offM = [];
+  Object.keys(perP).forEach(function (k) {
+    const p = perP[k];
+    if (!p.on.length || !p.off.length) return;
+    onM.push(mean(p.on)); offM.push(mean(p.off)); diffs.push(mean(p.on) - mean(p.off));
+  });
+  const ls = Object.keys(lens).map(Number).sort(function (a, b) { return a - b; });
+  return { on: mean(onM), off: mean(offM), diff: mean(diffs), semDiff: sem(diffs),
+           n: diffs.length, nOn: novels.length, nOff: matched.length,
+           lengths: ls };
+}
+
+function lengthBins(words) {
+  const bins = {};
+  words.forEach(function (w) {
+    if (!isFinite(w.len) || w.len < 1) return;
+    const L = Math.min(w.len, 12);
+    (bins[L] = bins[L] || []).push(w.rt);
+  });
+  return Object.keys(bins).map(Number).sort(function (a, b) { return a - b; })
+    .map(function (L) {
+      return { len: L, mean: mean(bins[L]), sem: sem(bins[L]), n: bins[L].length };
+    });
+}
+
+/* Simple regression of RT on word length, for the fitted line and slope. */
+function slopeOfLength(words) {
+  const X = [], y = [];
+  words.forEach(function (w) {
+    if (!isFinite(w.len) || w.len < 1) return;
+    X.push([w.len]); y.push(w.rt);
+  });
+  const m = ols(X, y);
+  return m ? { intercept: m.beta[0], slope: m.beta[1], se: m.se[1], n: m.n, r2: m.r2 } : null;
+}
+
+const REG_VARS = [
+  ["word_length", "len", "Word length (per character)"],
+  ["is_last_word_in_sentence", "sent", "Last word in sentence"],
+  ["is_last_word_in_paragraph", "para", "Last word in paragraph"],
+  ["is_novel_term", "novel", "Novel technical term"],
+  ["is_first_word_of_line", "line", "First word of a line"]
+];
+
+function regressionFor(words) {
+  const X = [], y = [];
+  words.forEach(function (w) {
+    if (!isFinite(w.len)) return;
+    X.push(REG_VARS.map(function (v) { return w[v[1]]; }));
+    y.push(w.rt);
+  });
+  if (X.length < 20) return { error: "too few words (" + X.length + ")" };
+  /* Report constant predictors explicitly instead of returning a singular fit. */
+  const constant = [];
+  REG_VARS.forEach(function (v, j) {
+    const first = X[0][j];
+    if (X.every(function (r) { return r[j] === first; })) constant.push(v[2]);
+  });
+  const m = ols(X, y);
+  if (!m) return { error: "singular design" + (constant.length ? " (constant: " + constant.join(", ") + ")" : "") };
+  m.constant = constant;
+  return m;
+}
+
+
+/* =======================================================================
+   CHART HELPERS  --  hand-drawn SVG, no plotting library.
+   ======================================================================= */
+const SVG_FONT = '-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif';
+const SVG_MONO = 'ui-monospace,SFMono-Regular,Menlo,Consolas,monospace';
+
+function niceStep(span, target) {
+  if (!isFinite(span) || span <= 0) return 1;
+  const raw = span / (target || 5);
+  const pow = Math.pow(10, Math.floor(Math.log10(raw)));
+  const n = raw / pow;
+  return (n <= 1 ? 1 : n <= 2 ? 2 : n <= 2.5 ? 2.5 : n <= 5 ? 5 : 10) * pow;
+}
+function esc(s) {
+  return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+}
+function svgOpen(w, h, label) {
+  /* SVG_FONT itself contains double quotes ("Segoe UI"), so the attribute
+     MUST be delimited with single quotes or it terminates early and the
+     element becomes malformed. */
+  return '<svg viewBox="0 0 ' + w + ' ' + h + '" role="img" font-family=\'' + SVG_FONT +
+         '\' aria-label="' + esc(label) + '">';
+}
+
+/* Grouped bars with optional error bars and an optional ghost reference bar. */
+function barChart(items, opts) {
+  opts = opts || {};
+  const W = 1000, H = opts.height || 560, L = 130, R = 50, T = 46, B = opts.bottom || 116;
+  const pw = W - L - R, ph = H - T - B;
+  const vals = [];
+  items.forEach(function (it) {
+    if (isFinite(it.value)) vals.push(it.value + (isFinite(it.err) ? it.err : 0));
+    if (isFinite(it.ref)) vals.push(it.ref);
+  });
+  if (!vals.length) return '<p class="dim">Not enough data to plot.</p>';
+  const yMax = Math.max.apply(null, vals) * 1.18;
+  const step = niceStep(yMax, 5);
+  const y = function (v) { return T + ph - (v / yMax) * ph; };
+  let s = svgOpen(W, H, opts.label || "bar chart");
+
+  for (let v = 0; v <= yMax; v += step) {
+    s += '<line x1="' + L + '" y1="' + y(v) + '" x2="' + (W - R) + '" y2="' + y(v) +
+         '" stroke="#33333f" stroke-width="' + (v === 0 ? 2.5 : 1) + '"/>' +
+         '<text x="' + (L - 16) + '" y="' + (y(v) + 8) + '" fill="#a6a6b2" font-size="22" ' +
+         'text-anchor="end" font-family="' + SVG_MONO + '">' + Math.round(v) + '</text>';
+  }
+  s += '<text x="34" y="' + (T + ph / 2) + '" fill="#a6a6b2" font-size="23" text-anchor="middle" ' +
+       'transform="rotate(-90 34 ' + (T + ph / 2) + ')">' + esc(opts.yLabel || "ms") + '</text>';
+
+  const n = items.length;
+  const slot = pw / n;
+  const bw = Math.min(opts.barWidth || 150, slot * 0.52);
+  items.forEach(function (it, i) {
+    const cx = L + slot * (i + 0.5);
+    /* ghost reference bar from the paper, drawn behind and to the right */
+    if (isFinite(it.ref)) {
+      s += '<rect x="' + (cx + 6) + '" y="' + y(it.ref) + '" width="' + (bw * 0.42) +
+           '" height="' + (y(0) - y(it.ref)) + '" fill="#7a7a8a" opacity="0.5" rx="4"/>' +
+           '<text x="' + (cx + 6 + bw * 0.21) + '" y="' + (y(it.ref) - 10) + '" fill="#9a9aa8" ' +
+           'font-size="20" text-anchor="middle" font-family="' + SVG_MONO + '">' +
+           Math.round(it.ref) + '</text>';
+    }
+    const x = isFinite(it.ref) ? cx - bw - 2 : cx - bw / 2;
+    if (isFinite(it.value)) {
+      s += '<rect x="' + x + '" y="' + y(it.value) + '" width="' + bw + '" height="' +
+           (y(0) - y(it.value)) + '" fill="' + (it.color || "#7cc6ff") + '" rx="4"/>';
+      if (isFinite(it.err) && it.err > 0) {
+        const ec = x + bw / 2;
+        s += '<line x1="' + ec + '" y1="' + y(it.value - it.err) + '" x2="' + ec + '" y2="' +
+             y(it.value + it.err) + '" stroke="#0e0e12" stroke-width="4"/>' +
+             '<line x1="' + (ec - 22) + '" y1="' + y(it.value + it.err) + '" x2="' + (ec + 22) +
+             '" y2="' + y(it.value + it.err) + '" stroke="#0e0e12" stroke-width="4"/>' +
+             '<line x1="' + (ec - 22) + '" y1="' + y(it.value - it.err) + '" x2="' + (ec + 22) +
+             '" y2="' + y(it.value - it.err) + '" stroke="#0e0e12" stroke-width="4"/>';
+      }
+      /* Sit the number above the error bar, not on top of it. */
+      const topY = y(it.value + (isFinite(it.err) && it.err > 0 ? it.err : 0));
+      s += '<text x="' + (x + bw / 2) + '" y="' + (topY - 16) + '" fill="#f4f4f7" ' +
+           'font-size="30" font-weight="800" text-anchor="middle" font-family="' + SVG_MONO + '">' +
+           Math.round(it.value) + '</text>';
+    }
+    const words = String(it.label).split("\n");
+    words.forEach(function (ln, k) {
+      s += '<text x="' + cx + '" y="' + (H - B + 40 + k * 28) + '" fill="#f4f4f7" font-size="24" ' +
+           'font-weight="700" text-anchor="middle">' + esc(ln) + '</text>';
+    });
+    if (it.sub) {
+      s += '<text x="' + cx + '" y="' + (H - B + 40 + words.length * 28) + '" fill="#6f6f7d" ' +
+           'font-size="19" text-anchor="middle" font-family="' + SVG_MONO + '">' + esc(it.sub) + '</text>';
+    }
+  });
+  return s + "</svg>";
+}
+
+/* Binned means of reading time against word length, with a fitted line. */
+/* `partialSlope` is the word-length coefficient from the MULTIPLE regression
+   on the same words. It is drawn dashed against the solid simple-regression
+   fit so the gap between them is visible: that gap is everything correlated
+   with word length that the simple line silently absorbs. */
+function lengthChart(bins, fit, partialSlope) {
+  const W = 1000, H = 596, L = 130, R = 50, T = 46, B = 132;
+  const pw = W - L - R, ph = H - T - B;
+  if (!bins.length) return '<p class="dim">Not enough data to plot.</p>';
+  const ys = [];
+  bins.forEach(function (b) { ys.push(b.mean + (b.sem || 0), b.mean - (b.sem || 0)); });
+  let lo = Math.min.apply(null, ys), hi = Math.max.apply(null, ys);
+  const pad = Math.max((hi - lo) * 0.18, 20);
+  lo = Math.max(0, lo - pad); hi = hi + pad;
+  const xs = bins.map(function (b) { return b.len; });
+  const xMin = Math.min.apply(null, xs) - 0.6, xMax = Math.max.apply(null, xs) + 0.6;
+  const X = function (v) { return L + ((v - xMin) / (xMax - xMin)) * pw; };
+  const Y = function (v) { return T + ph - ((v - lo) / (hi - lo)) * ph; };
+
+  let s = svgOpen(W, H, "Reading time by word length");
+  const step = niceStep(hi - lo, 5);
+  for (let v = Math.ceil(lo / step) * step; v <= hi; v += step) {
+    s += '<line x1="' + L + '" y1="' + Y(v) + '" x2="' + (W - R) + '" y2="' + Y(v) +
+         '" stroke="#2a2a34"/>' +
+         '<text x="' + (L - 16) + '" y="' + (Y(v) + 8) + '" fill="#a6a6b2" font-size="22" ' +
+         'text-anchor="end" font-family="' + SVG_MONO + '">' + Math.round(v) + '</text>';
+  }
+  s += '<text x="34" y="' + (T + ph / 2) + '" fill="#a6a6b2" font-size="23" text-anchor="middle" ' +
+       'transform="rotate(-90 34 ' + (T + ph / 2) + ')">mean RT (ms)</text>' +
+       '<text x="' + (L + pw / 2) + '" y="' + (H - 14) + '" fill="#a6a6b2" font-size="23" ' +
+       'text-anchor="middle">word length (characters)   ' +
+       '<tspan fill="#6f6f7d" font-size="17">(count under each point)</tspan></text>';
+  bins.forEach(function (b) {
+    s += '<text x="' + X(b.len) + '" y="' + (H - B + 36) + '" fill="#f4f4f7" font-size="21" ' +
+         'text-anchor="middle" font-family="' + SVG_MONO + '">' + b.len + '</text>' +
+         '<text x="' + X(b.len) + '" y="' + (H - B + 58) + '" fill="#6f6f7d" font-size="16" ' +
+         'text-anchor="middle" font-family="' + SVG_MONO + '">' + b.n + '</text>';
+  });
+
+  /* our fitted line */
+  if (fit) {
+    const y1 = fit.intercept + fit.slope * xMin, y2 = fit.intercept + fit.slope * xMax;
+    s += '<line x1="' + X(xMin) + '" y1="' + Y(y1) + '" x2="' + X(xMax) + '" y2="' + Y(y2) +
+         '" stroke="#7cc6ff" stroke-width="5" opacity="0.95"/>';
+    s += '<text x="' + (X(xMax) - 8) + '" y="' + (Y(y2) - 16) + '" fill="#7cc6ff" ' +
+         'font-size="20" font-weight="700" text-anchor="end">length alone: ' +
+         fit.slope.toFixed(1) + ' ms/char</text>';
+    /* The same data with the other four predictors partialled out, anchored
+       at the shared mid-point so only the slopes differ. */
+    if (isFinite(partialSlope)) {
+      const midX = (xMin + xMax) / 2, midY = fit.intercept + fit.slope * midX;
+      const p1 = midY - partialSlope * (midX - xMin), p2 = midY + partialSlope * (xMax - midX);
+      s += '<line x1="' + X(xMin) + '" y1="' + Y(p1) + '" x2="' + X(xMax) + '" y2="' + Y(p2) +
+           '" stroke="#ffb454" stroke-width="4" stroke-dasharray="11 8" opacity="0.95"/>' +
+           '<text x="' + (X(xMax) - 8) + '" y="' + (Y(p2) + 30) + '" fill="#ffb454" ' +
+           'font-size="20" font-weight="700" text-anchor="end">controlling for the rest: ' +
+           partialSlope.toFixed(1) + ' ms/char</text>';
+    }
+  }
+  bins.forEach(function (b) {
+    if (isFinite(b.sem) && b.sem > 0) {
+      s += '<line x1="' + X(b.len) + '" y1="' + Y(b.mean - b.sem) + '" x2="' + X(b.len) +
+           '" y2="' + Y(b.mean + b.sem) + '" stroke="#f4f4f7" stroke-width="3" opacity="0.75"/>';
+    }
+    s += '<circle cx="' + X(b.len) + '" cy="' + Y(b.mean) + '" r="9" fill="#f4f4f7" ' +
+         'stroke="#0e0e12" stroke-width="2"><title>' + b.len + ' characters: ' +
+         Math.round(b.mean) + ' ms, n=' + b.n + '</title></circle>';
+  });
+  return s + "</svg>";
+}
+
+
+/* =======================================================================
+   RENDER
+   ======================================================================= */
+const $ = function (id) { return document.getElementById(id); };
+
+function renderFiles() {
+  $("fileList").innerHTML = state.files.map(function (f) {
+    if (f.kind === "err") {
+      return '<li><span class="tag err">skipped</span><span class="fname">' + esc(f.name) +
+             '</span><span class="dim">' + esc(f.message) + "</span></li>";
+    }
+    const tag = f.kind === "combined"
+      ? '<span class="tag combined">combined &times;' + f.participants + "</span>"
+      : '<span class="tag single">single</span>';
+    let d = '<span class="dim">' + f.rows + " rows";
+    if (f.kind === "single" && f.codes.length) d += " &middot; " + esc(f.codes[0]);
+    if (f.sheet) d += " &middot; Sheet export";
+    if (f.dupes) d += ' &middot; <span style="color:#ffb454">' + f.dupes + " duplicate rows ignored</span>";
+    d += "</span>";
+    return "<li>" + tag + '<span class="fname">' + esc(f.name) + "</span>" + d + "</li>";
+  }).join("");
+}
+
+function renderFunnel(res, dropBursts) {
+  const c = res.counts;
+  const denom = c.loaded || 1;
+  const pct = function (n) { return ' <span class="pct">' + (100 * n / denom).toFixed(1) + "%</span>"; };
+  const row = function (cls, label, n, note) {
+    return '<tr class="' + cls + '"><td>' + label + '</td><td class="num">' + n + pct(n) +
+           '</td><td class="dim small">' + (note || "") + "</td></tr>";
+  };
+  $("funnel").innerHTML =
+    '<thead><tr><th>Step</th><th class="num">Rows</th><th>Why</th></tr></thead><tbody>' +
+    row("total", "Rows loaded", c.loaded, state.files.length + " file(s)") +
+    row("drop", "&minus; comprehension rows", c.questionRows,
+        "not reading times; analysed separately under Comprehension") +
+    row("drop", "&minus; practice passage", c.practice,
+        "one passage, moving window, to teach the button; never analysed") +
+    row("drop", "&minus; reading time &lt; " + RT_MIN_MS + " ms or &gt; " + RT_MAX_MS + " ms",
+        c.outOfRange, "too fast to be a word, or long enough that reading had stopped") +
+    (c.unusable ? row("drop", "&minus; unreadable rows", c.unusable,
+        "missing participant, condition, phase, or reading time") : "") +
+    row(dropBursts ? "drop" : "", (dropBursts ? "&minus; " : "&#9873; ") + "burst-flagged words",
+        c.burst, BURST_RUN + "+ consecutive presses under " + BURST_MS + " ms &mdash; the reader was " +
+        "advancing, not reading" + (dropBursts ? "" : ". Flagged, not dropped: tick the box below to drop them")) +
+    row("total", "= words entering the analysis", c.kept, "") +
+    "</tbody>";
+
+  const notes = [];
+  const dropped = c.loaded - c.kept;
+  notes.push("That is " + dropped + " of " + c.loaded + " rows set aside (" +
+             (100 * dropped / denom).toFixed(1) + "%) before a single mean was computed.");
+  if (state.dupes) notes.push(state.dupes + " duplicate row(s) were ignored at load time.");
+  if (c.burst) {
+    const perP = {};
+    res.words.forEach(function (w) { if (w.burst) perP[w.code] = (perP[w.code] || 0) + 1; });
+    const who = Object.keys(perP).sort(function (a, b) { return perP[b] - perP[a]; });
+    notes.push("Bursting is exactly what Just, Carpenter and Woolley reported for their cumulative " +
+      "condition: some readers pressed the button several times quickly and then read the group of " +
+      "words that appeared, so the time between presses no longer measures the word it followed." +
+      (who.length ? " Most affected here: " +
+        who.slice(0, 5).map(function (k) { return esc(k) + " (" + perP[k] + ")"; }).join(", ") + "." : ""));
+  }
+  $("funnelNotes").innerHTML = notes.join(" ");
+}
+
+function renderConditions(res) {
+  const bc = byCondition(res.words);
+  const items = CONDS.map(function (c) {
+    return { label: CLABEL[c], value: bc[c].mean, err: bc[c].sem, ref: PAPER_MEAN[c],
+             color: CCOLOR[c],
+             sub: bc[c].nP + " readers, " + bc[c].nWords + " words" };
+  });
+  $("condChart").innerHTML = barChart(items, { yLabel: "mean RT per word (ms)",
+    label: "Mean reading time per word by condition" });
+
+  const order = CONDS.slice().filter(function (c) { return isFinite(bc[c].mean); })
+    .sort(function (a, b) { return bc[a].mean - bc[b].mean; });
+  $("condNote").innerHTML =
+    "Coloured bars are your class. Grey bars are Table 1 of the paper: moving window " +
+    PAPER_MEAN.moving_window + " ms, stationary window " + PAPER_MEAN.stationary_window +
+    " ms, cumulative " + PAPER_MEAN.cumulative + " ms, from " + PAPER_N.moving_window + ", " +
+    PAPER_N.stationary_window + " and " + PAPER_N.cumulative +
+    " readers respectively. Eye-tracking gaze duration on the same passages averaged " +
+    PAPER_GAZE_MEAN + " ms &mdash; button-pressing is roughly twice as slow as reading with " +
+    "the eyes, which is the paradigm's central cost. " +
+    (order.length === 3 ? "Your order, fastest first: " +
+      order.map(function (c) { return CLABEL[c]; }).join(" &lt; ") + ". " : "") +
+    "Error bars are &plusmn;1 SEM across participants. Absolute values are not comparable to the " +
+    "paper: every laptop and touchscreen adds its own latency to every press. The <em>ordering</em> " +
+    "and the <em>differences between conditions</em> are what can be compared.";
+}
+
+function renderLength(res) {
+  const mw = res.words.filter(function (w) { return w.cond === "moving_window"; });
+  const use = mw.length > 200 ? mw : res.words;
+  const bins = lengthBins(use);
+  const fit = slopeOfLength(use);
+  const full = regressionFor(use);
+  const partial = (full && !full.error) ? full.beta[1] : NaN;
+  $("lenChart").innerHTML = lengthChart(bins, fit, partial);
+
+  $("lenNote").innerHTML =
+    (mw.length > 200 ? "Moving-window words only, matching the paper's Table 2 column. " :
+     "<strong>All conditions pooled</strong> &mdash; there were too few moving-window words to " +
+     "fit separately. ") +
+    "Points are binned means with &plusmn;1 SEM; the small number under each is how many words " +
+    "fell in that bin. Words longer than 12 characters are folded into the last bin. " +
+    "<br><br><strong>Two slopes, and the difference between them is the lesson.</strong> " +
+    (fit ? "The solid blue line regresses reading time on word length <em>and nothing else</em>: " +
+      "<strong>" + fit.slope.toFixed(1) + " ms per character</strong>. " : "") +
+    (isFinite(partial) ? "The dashed orange line is the word-length coefficient once the other " +
+      "four predictors are in the model: <strong>" + partial.toFixed(1) + " ms per character</strong>. " +
+      "The blue line is steeper because long words in these passages are disproportionately the " +
+      "novel technical terms and sentence-final words, so a simple regression on length quietly " +
+      "collects those effects too. " : "") +
+    "The paper's <strong>" + PAPER_MW.word_length + " ms per character</strong> (moving window) " +
+    "and <strong>" + PAPER_GAZE_LEN + " ms</strong> (eye-tracking gaze) are <em>partial</em> " +
+    "coefficients from its ten-predictor model, so the honest comparison is against the " +
+    (isFinite(partial) ? "dashed orange line and the regression table below, not the blue one" :
+     "regression table below, not the blue line") + ". " +
+    "Note also that length here counts letters and digits only, not the attached punctuation the " +
+    "reader actually saw masked.";
+}
+
+function renderPauses(res) {
+  const mw = res.words.filter(function (w) { return w.cond === "moving_window"; });
+  const use = mw.length > 200 ? mw : res.words;
+  const sent = contrast(use, "sent");
+  const para = contrast(use, "para");
+  const nov = novelContrast(use);
+
+  const items = [
+    { label: "Sentence-final\nvs other words", value: sent.diff, err: sent.semDiff,
+      ref: PAPER_MW.is_last_word_in_sentence, color: CCOLOR.moving_window,
+      sub: sent.nOn + " words, " + sent.n + " readers" },
+    { label: "Paragraph-final\nvs other words", value: para.diff, err: para.semDiff,
+      ref: PAPER_MW.is_last_word_in_paragraph, color: CCOLOR.stationary_window,
+      sub: para.nOn + " words, " + para.n + " readers" }
+  ];
+  if (nov) {
+    items.push({ label: "Novel term vs\nmatched content words", value: nov.diff, err: nov.semDiff,
+      ref: PAPER_MW.is_novel_term, color: CCOLOR.cumulative,
+      sub: nov.nOn + " vs " + nov.nOff + " words" });
+  }
+  $("pauseChart").innerHTML = barChart(items, { yLabel: "extra ms on that word", height: 580,
+    bottom: 140, label: "Extra reading time at boundaries and on novel terms" });
+
+  $("pauseNote").innerHTML =
+    (mw.length > 200 ? "Moving-window words only. " : "<strong>All conditions pooled.</strong> ") +
+    "Each bar is the mean <em>within-participant</em> difference, so a reader's overall speed " +
+    "cancels out. Grey bars are the paper's moving-window regression weights: " +
+    PAPER_MW.is_last_word_in_sentence + " ms extra on a sentence-final word, " +
+    PAPER_MW.is_last_word_in_paragraph + " ms on a paragraph-final word, and " +
+    PAPER_MW.is_novel_term + " ms on a novel technical term. " +
+    (nov ? "The novel terms are compared against ordinary content words of similar length (" +
+      nov.lengths.join(", ") + " &plusmn;1 characters, function words removed), because these " +
+      "terms are long and long words are read slowly whatever they mean. " : "") +
+    "The paper's " + PAPER_MW.is_novel_term + " ms novel-word effect was its largest and most " +
+    "robust; if anything in this demo survives a class-sized sample, it is most likely that one. " +
+    "Note the paper's weights come from a regression with all ten predictors, while these bars are " +
+    "raw contrasts, so they are not measuring quite the same thing.";
+}
+
+function renderComprehension(res) {
+  const qs = res.qRows.filter(function (r) {
+    return String(r.phase || "").trim().toLowerCase() === "test";
+  });
+  const acc = function (type) {
+    const rows = qs.filter(function (r) {
+      return String(r.question_type || "").trim().toLowerCase() === type;
+    });
+    const perP = {};
+    rows.forEach(function (r) { (perP[r.participant_code] = perP[r.participant_code] || []).push(num(r.question_correct) === 1 ? 1 : 0); });
+    const pm = Object.keys(perP).map(function (k) { return mean(perP[k]); });
+    return { mean: mean(pm), sem: sem(pm), n: rows.length, nP: pm.length };
+  };
+  const topic = acc("topic"), detail = acc("detail");
+  if (!topic.n && !detail.n) {
+    $("compChart").innerHTML = '<p class="dim">No comprehension rows found in these files.</p>';
+    $("compNote").textContent = "";
+    return;
+  }
+  const items = [
+    { label: "Topic questions", value: topic.mean * 100, err: topic.sem * 100,
+      ref: PAPER_RECALL.topic * 100, color: CCOLOR.moving_window,
+      sub: topic.n + " answers, " + topic.nP + " readers" },
+    { label: "Detail questions", value: detail.mean * 100, err: detail.sem * 100,
+      ref: PAPER_RECALL.detail * 100, color: CCOLOR.stationary_window,
+      sub: detail.n + " answers, " + detail.nP + " readers" }
+  ];
+  $("compChart").innerHTML = barChart(items, { yLabel: "percent correct",
+    label: "Comprehension accuracy by question type" });
+  $("compNote").innerHTML =
+    "Grey bars are the paper's recall probabilities in the moving-window condition: <strong>.73 " +
+    "for topics and .46 for details</strong>. That is <em>free recall</em> of text units, not " +
+    "three-option multiple choice, so the levels are not comparable &mdash; guessing alone puts " +
+    "you at 33% here. Only the <em>direction</em> is: information higher in the text grammar " +
+    "should be retained better. Chance is 33%, so read the gap between the two bars, not their height.";
+}
+
+function renderRegression(res) {
+  $("regIntro").innerHTML =
+    "<strong>This is an incomplete version of the paper's Table 2.</strong> The published model had " +
+    "ten predictors; this one has five. The most important thing missing is <strong>log word " +
+    "frequency</strong>, which was one of the paper's strongest effects (reading time fell by " +
+    "about 15 ms per base-10 log unit in the moving-window condition). Adding it requires looking " +
+    "every word up in a corpus database such as SUBTLEX, which is a later session in this course. " +
+    "Also absent: head-noun modification, first mention of a topic, first content word of a " +
+    "paragraph, and digits. Because those predictors are omitted and correlate with the ones left " +
+    "in, <em>every coefficient below is biased</em> &mdash; word length in particular will be " +
+    "absorbing some of the frequency effect, since long words tend to be rare words. Do not read " +
+    "these numbers as estimates of the paper's parameters.";
+
+  let h = '<thead><tr><th>Predictor</th>';
+  CONDS.forEach(function (c) { h += '<th class="num">' + CLABEL[c] + "</th>"; });
+  h += '<th class="num">Paper (MW)</th></tr></thead><tbody>';
+
+  const models = {};
+  CONDS.forEach(function (c) {
+    models[c] = regressionFor(res.words.filter(function (w) { return w.cond === c; }));
+  });
+
+  const cell = function (m, idx) {
+    if (!m || m.error) return '<td class="num faint">&mdash;</td>';
+    const b = m.beta[idx], t = m.t[idx];
+    const strong = isFinite(t) && Math.abs(t) >= 2;
+    return '<td class="num"' + (strong ? ' style="font-weight:800"' : ' style="opacity:.72"') + ">" +
+           (b >= 0 ? "+" : "") + b.toFixed(0) +
+           '<span class="faint" style="font-size:.8em"> (' +
+           (isFinite(t) ? t.toFixed(1) : "&mdash;") + ")</span></td>";
+  };
+
+  h += "<tr><td>Intercept</td>";
+  CONDS.forEach(function (c) { h += cell(models[c], 0); });
+  h += '<td class="num faint">&mdash;</td></tr>';
+
+  REG_VARS.forEach(function (v, j) {
+    h += "<tr><td>" + v[2] + "</td>";
+    CONDS.forEach(function (c) { h += cell(models[c], j + 1); });
+    const p = PAPER_MW[v[0]];
+    h += '<td class="num faint">' + (p === undefined ? "&mdash;" : "+" + p) + "</td></tr>";
+  });
+
+  h += '<tr class="total"><td>R&sup2;</td>';
+  CONDS.forEach(function (c) {
+    const m = models[c];
+    h += '<td class="num">' + (m && !m.error && isFinite(m.r2) ? m.r2.toFixed(3) : "&mdash;") + "</td>";
+  });
+  h += '<td class="num faint">' + PAPER_MW_R2.toFixed(2) + "</td></tr>";
+  h += "<tr><td>Words in model</td>";
+  CONDS.forEach(function (c) {
+    const m = models[c];
+    h += '<td class="num dim">' + (m && !m.error ? m.n : (m && m.error ? esc(m.error) : "&mdash;")) + "</td>";
+  });
+  h += '<td class="num faint">&mdash;</td></tr></tbody>';
+  $("regTable").innerHTML = h;
+
+  const notes = ["Coefficients are in milliseconds; the <em>t</em> statistic is in brackets, " +
+    "and coefficients with |t| &ge; 2 are shown in bold. Each column is a separate OLS fit on " +
+    "that condition's words, solved by normal equations in this file."];
+  const sw = models.stationary_window;
+  if (sw && sw.constant && sw.constant.length) {
+    notes.push("In the stationary-window column, " + sw.constant.join(" and ") +
+      " could not be estimated: the predictor is constant there.");
+  } else {
+    notes.push("Watch the <strong>first word of a line</strong> row. In the stationary-window " +
+      "condition there are no lines &mdash; every word appears in the same central position &mdash; " +
+      "so any value there is an artefact of the layout the experiment recorded, not something the " +
+      "reader could have seen. The paper makes the same point about its own stationary column.");
+  }
+  notes.push("These are word-level fits, so <em>n</em> is the number of words, not the number of " +
+    "readers. Words from the same person are not independent, which means the t statistics here " +
+    "are anticonservative &mdash; treat them as descriptive. A mixed-effects model with random " +
+    "intercepts by participant and by word is the honest version, and is beyond what this page does.");
+  $("regNote").innerHTML = notes.join(" ");
+}
+
+function renderCaveat(res) {
+  const bc = byCondition(res.words);
+  const nP = res.codes.length;
+  const nWords = res.counts.kept;
+  $("caveat").innerHTML =
+    "<strong>Before drawing a conclusion.</strong> " + nP + " reader" + (nP === 1 ? "" : "s") +
+    " contributed " + nWords + " words, roughly two passages per condition each. The original ran " +
+    "35 readers <em>between</em> subjects on 15 passages apiece with lab hardware and a dedicated " +
+    "response button; this demo assigns conditions <em>within</em> subject with a Latin square, " +
+    "which buys statistical power at the cost of letting readers carry a strategy from one " +
+    "condition into the next. Word-level effects such as length and boundary pauses are the ones " +
+    "most likely to survive a sample this size, because every reader supplies hundreds of words. " +
+    "The differences <em>between conditions</em> are the least likely to survive, because there " +
+    "each reader supplies only two passages. A condition difference that fails to appear here is " +
+    "uninformative, not evidence that the paradigms are equivalent. And the frequency predictor " +
+    "is missing from the model entirely, so the coefficients are biased in ways you can reason " +
+    "about but not correct for.";
+}
+
+function renderPP(res) {
+  const perP = {};
+  res.words.forEach(function (w) {
+    const p = (perP[w.code] = perP[w.code] || { moving_window: [], stationary_window: [], cumulative: [], all: [] });
+    if (p[w.cond]) p[w.cond].push(w.rt);
+    p.all.push(w.rt);
+  });
+  let h = '<thead><tr><th>Reader</th>';
+  CONDS.forEach(function (c) { h += '<th class="num">' + CLABEL[c] + "</th>"; });
+  h += '<th class="num">Words</th><th class="num">Comprehension</th></tr></thead><tbody>';
+  const comp = {};
+  res.qRows.forEach(function (r) {
+    if (String(r.phase || "").toLowerCase() !== "test") return;
+    const c = (comp[r.participant_code] = comp[r.participant_code] || { n: 0, k: 0 });
+    c.n++; c.k += (num(r.question_correct) === 1 ? 1 : 0);
+  });
+  Object.keys(perP).sort().forEach(function (code) {
+    const p = perP[code];
+    h += '<tr><td class="fname">' + esc(code) + "</td>";
+    CONDS.forEach(function (c) {
+      h += '<td class="num">' + (p[c].length ? Math.round(mean(p[c])) : "&mdash;") + "</td>";
+    });
+    h += '<td class="num dim">' + p.all.length + "</td>";
+    const cc = comp[code];
+    h += '<td class="num dim">' + (cc ? cc.k + " / " + cc.n : "&mdash;") + "</td></tr>";
+  });
+  const bc = byCondition(res.words);
+  h += '<tr class="total"><td>Group mean</td>';
+  CONDS.forEach(function (c) {
+    h += '<td class="num">' + (isFinite(bc[c].mean) ? Math.round(bc[c].mean) : "&mdash;") + "</td>";
+  });
+  h += '<td class="num">' + res.counts.kept + '</td><td class="num">&mdash;</td></tr></tbody>';
+  $("ppTable").innerHTML = h;
+}
+
+function render() {
+  const seen = {};
+  state.rows.forEach(function (r) {
+    const c = String(r.participant_code || "").trim();
+    if (c) seen[c] = 1;
+  });
+  const nP = Object.keys(seen).length;
+  $("pCount").textContent = nP;
+  $("pWord").textContent = nP === 1 ? "reader loaded" : "readers loaded";
+  $("rowCount").textContent = state.rows.length
+    ? state.rows.length + " rows from " +
+      state.files.filter(function (f) { return f.kind !== "err"; }).length + " file(s)"
+    : "no data yet";
+  $("clearBtn").disabled = !state.rows.length;
+  $("exportBtn").disabled = !state.rows.length;
+  renderFiles();
+  if (!state.rows.length) { $("results").classList.add("hide"); return; }
+
+  const dropBursts = $("dropBursts").checked;
+  const res = analyse(dropBursts);
+  window.__res = res;
+  $("results").classList.remove("hide");
+  renderFunnel(res, dropBursts);
+  renderConditions(res);
+  renderLength(res);
+  renderPauses(res);
+  renderComprehension(res);
+  renderRegression(res);
+  renderCaveat(res);
+  renderPP(res);
+}
+
+
+/* =======================================================================
+   EXPORT  --  deliberately raw. Practice rows, out-of-range times,
+   burst presses, comprehension rows and every device column are kept
+   exactly as loaded. This is the input for the data-wrangling session.
+   ======================================================================= */
+function buildCombinedCSV() {
+  const cols = CANONICAL.filter(function (c) {
+    return state.rows.some(function (r) { return r[c] !== undefined; });
+  }).concat(state.extraCols.filter(function (c) { return CANONICAL.indexOf(c) < 0; }));
+  const lines = [cols.join(",")];
+  state.rows.forEach(function (r) {
+    lines.push(cols.map(function (c) { return csvCell(r[c]); }).join(","));
+  });
+  return lines.join("\r\n");
+}
+
+function exportCSV() {
+  const csv = buildCombinedCSV();
+  try {
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url; a.download = "spr_class_combined.csv";
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    setTimeout(function () { URL.revokeObjectURL(url); }, 2000);
+  } catch (err) {
+    $("pasteWrap").setAttribute("open", "");
+    $("pasteBox").value = csv;
+  }
+}
+
+
+/* =======================================================================
+   WIRING
+   ======================================================================= */
+function readFiles(files) {
+  const list = Array.prototype.slice.call(files).filter(function (f) {
+    return /\.(csv|txt)$/i.test(f.name) || f.type === "text/csv" || f.type === "text/plain";
+  });
+  if (!list.length) { render(); return; }
+  let pending = list.length;
+  list.forEach(function (f) {
+    const fr = new FileReader();
+    fr.onload = function () {
+      try { ingest(f.name, String(fr.result)); }
+      catch (err) { state.files.push({ name: f.name, kind: "err", message: String(err) }); }
+      if (--pending === 0) render();
+    };
+    fr.onerror = function () {
+      state.files.push({ name: f.name, kind: "err", message: "could not be read" });
+      if (--pending === 0) render();
+    };
+    fr.readAsText(f);
+  });
+}
+
+function walkEntry(entry, out, done) {
+  if (!entry) { done(); return; }
+  if (entry.isFile) { entry.file(function (f) { out.push(f); done(); }, done); }
+  else if (entry.isDirectory) {
+    entry.createReader().readEntries(function (entries) {
+      let pending = entries.length;
+      if (!pending) { done(); return; }
+      entries.forEach(function (e) { walkEntry(e, out, function () { if (--pending === 0) done(); }); });
+    }, done);
+  } else done();
+}
+
+const drop = $("drop");
+
+/* The whole document is the drop target. A file dropped on a window that is
+   not listening gets NAVIGATED TO, which mid-class means the dashboard
+   disappears and the projector shows raw CSV. */
+function handleDrop(e) {
+  e.preventDefault();
+  drop.classList.remove("over");
+  const dt = e.dataTransfer;
+  if (!dt) return;
+  let entries = null;
+  if (dt.items && dt.items.length && dt.items[0].webkitGetAsEntry) {
+    entries = [];
+    for (let i = 0; i < dt.items.length; i++) {
+      const en = dt.items[i].webkitGetAsEntry();
+      if (en) entries.push(en);
+    }
+  }
+  if (entries && entries.some(function (en) { return en.isDirectory; })) {
+    const out = [];
+    let pending = entries.length;
+    entries.forEach(function (en) {
+      walkEntry(en, out, function () { if (--pending === 0) readFiles(out); });
+    });
+  } else readFiles(dt.files);
+}
+
+["dragenter", "dragover"].forEach(function (ev) {
+  document.addEventListener(ev, function (e) { e.preventDefault(); drop.classList.add("over"); });
+});
+document.addEventListener("dragleave", function (e) {
+  if (!e.relatedTarget) drop.classList.remove("over");
+});
+document.addEventListener("drop", handleDrop);
+
+$("pickBtn").addEventListener("click", function () { $("picker").click(); });
+$("picker").addEventListener("change", function (e) { readFiles(e.target.files); e.target.value = ""; });
+$("pasteBtn").addEventListener("click", function () {
+  const t = $("pasteBox").value;
+  if (!t.trim()) return;
+  ingest("(pasted text)", t);
+  $("pasteBox").value = "";
+  render();
+});
+$("clearBtn").addEventListener("click", function () {
+  state.rows = []; state.files = []; state.seen = Object.create(null);
+  state.dupes = 0; state.extraCols = [];
+  render();
+});
+$("dropBursts").addEventListener("change", render);
+$("exportBtn").addEventListener("click", exportCSV);
+
+render();
+</script>
+</body>
+</html>
